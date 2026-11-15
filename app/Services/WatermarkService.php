@@ -32,6 +32,7 @@ class WatermarkService
             'speed' => 40,
             'angle' => -28,
             'font_size' => 11,
+            'rows' => 13,
             'color' => '#00205B',
             'show_login' => true,
             'pdf_enabled' => true,
@@ -98,6 +99,7 @@ class WatermarkService
             'speed' => $config['speed'],
             'angle' => $config['angle'],
             'font_size' => $config['font_size'],
+            'rows' => $config['rows'],
             'color' => $config['color'],
             'show_login' => $config['show_login'],
         ];
@@ -208,6 +210,7 @@ class WatermarkService
             'speed' => (int) $clamp($input['speed'] ?? null, 10, 240, $defaults['speed']),
             'angle' => (int) $clamp($input['angle'] ?? null, -60, 60, $defaults['angle']),
             'font_size' => (int) $clamp($input['font_size'] ?? null, 8, 24, $defaults['font_size']),
+            'rows' => (int) $clamp($input['rows'] ?? null, 1, 24, $defaults['rows']),
             'color' => $color,
             'show_login' => (bool) ($input['show_login'] ?? $defaults['show_login']),
             'pdf_enabled' => (bool) ($input['pdf_enabled'] ?? $defaults['pdf_enabled']),

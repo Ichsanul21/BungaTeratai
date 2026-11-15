@@ -38,6 +38,7 @@ class WatermarkTest extends TestCase
             'speed' => 40,
             'angle' => -28,
             'font_size' => 11,
+            'rows' => 13,
             'color' => '#00205B',
             'show_login' => true,
             'pdf_enabled' => true,
@@ -53,6 +54,7 @@ class WatermarkTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('watermark.line1', 'Copyright of Alenkosa - Your IT Solutions')
                 ->where('watermark.show_login', true)
+                ->where('watermark.rows', 13)
                 ->where('watermark.values.user', 'Developer Alenkosa')
                 ->etc());
     }
@@ -84,6 +86,7 @@ class WatermarkTest extends TestCase
         $payload['line2'] = '{user} - {ip} - {timestamp}';
         $payload['opacity'] = 0.12;
         $payload['speed'] = 25;
+        $payload['rows'] = 6;
         $payload['color'] = '#BA0C2F';
 
         $this->actingAs($dev)->put('/developer/watermark', $payload)->assertRedirect();
@@ -91,12 +94,14 @@ class WatermarkTest extends TestCase
         $this->assertSame('Khusus Alenkosa', WatermarkService::get()['line1']);
         $this->assertSame(0.12, WatermarkService::get()['opacity']);
         $this->assertSame(25, WatermarkService::get()['speed']);
+        $this->assertSame(6, WatermarkService::get()['rows']);
         $this->assertSame('#BA0C2F', WatermarkService::get()['color']);
         $this->assertDatabaseHas('dev_activity_logs', ['action' => 'watermark_updated']);
 
         $client = WatermarkService::clientPayload(request());
         $this->assertSame(0.12, $client['opacity']);
         $this->assertSame(25, $client['speed']);
+        $this->assertSame(6, $client['rows']);
         $this->assertSame('#BA0C2F', $client['color']);
 
         $this->actingAs($dev)->post('/developer/watermark/reset')->assertRedirect();
@@ -115,6 +120,7 @@ class WatermarkTest extends TestCase
             'speed' => 1,
             'angle' => -999,
             'font_size' => 100,
+            'rows' => 999,
             'color' => 'not-a-color',
         ]);
 
@@ -123,7 +129,9 @@ class WatermarkTest extends TestCase
         $this->assertSame(10, $config['speed']);
         $this->assertSame(-60, $config['angle']);
         $this->assertSame(24, $config['font_size']);
+        $this->assertSame(24, $config['rows']);
         $this->assertSame('#00205B', $config['color']);
+        $this->assertSame(1, WatermarkService::save(['rows' => 0])['rows']);
     }
 
     public function test_pdf_watermark_uses_resolved_tokens(): void

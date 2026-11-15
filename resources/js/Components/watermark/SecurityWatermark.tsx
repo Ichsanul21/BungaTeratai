@@ -3,8 +3,8 @@ import { usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 const TZ = 'Asia/Makassar';
-const ROWS = 13;
 const TILES = 8;
+const ROW_GAP = 120;
 
 function timestampLabel(ms: number): string {
     if (!Number.isFinite(ms)) {
@@ -79,7 +79,8 @@ export default function SecurityWatermark() {
     const line1 = resolve(watermark.line1);
     const line2 = resolve(watermark.line2);
     const speed = Math.max(10, watermark.speed);
-    const rows = Array.from({ length: ROWS }, (_, index) => index);
+    const rowsCount = Math.max(1, Math.min(24, watermark.rows ?? 13));
+    const rows = Array.from({ length: rowsCount }, (_, index) => index);
     const tiles = Array.from({ length: TILES }, (_, index) => index);
 
     return (
@@ -146,7 +147,7 @@ export default function SecurityWatermark() {
                         key={row}
                         className="bt-wm-row"
                         style={{
-                            top: `calc(50% + ${(row - (ROWS - 1) / 2) * 120}px)`,
+                            top: `calc(50% + ${(row - (rowsCount - 1) / 2) * ROW_GAP}px)`,
                         }}
                     >
                         <div

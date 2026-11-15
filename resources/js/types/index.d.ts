@@ -22,6 +22,7 @@ export interface WatermarkPayload {
     speed: number;
     angle: number;
     font_size: number;
+    rows: number;
     color: string;
     show_login: boolean;
 }

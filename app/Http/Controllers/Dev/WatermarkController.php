@@ -19,6 +19,7 @@ class WatermarkController extends Controller
             'speed' => ['required', 'integer', 'min:10', 'max:240'],
             'angle' => ['required', 'integer', 'min:-60', 'max:60'],
             'font_size' => ['required', 'integer', 'min:8', 'max:24'],
+            'rows' => ['required', 'integer', 'min:1', 'max:24'],
             'color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'show_login' => ['required', 'boolean'],
             'pdf_enabled' => ['required', 'boolean'],

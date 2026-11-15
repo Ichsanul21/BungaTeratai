@@ -111,6 +111,7 @@ type WatermarkConfig = {
     speed: number;
     angle: number;
     font_size: number;
+    rows: number;
     color: string;
     show_login: boolean;
     pdf_enabled: boolean;
@@ -1197,6 +1198,15 @@ function WatermarkTab({ config }: { config: WatermarkConfig }) {
                             suffix="px"
                             onChange={(value) => setData('font_size', value)}
                         />
+                        <RangeField
+                            label="Jumlah baris"
+                            value={data.rows}
+                            min={1}
+                            max={24}
+                            step={1}
+                            suffix="baris"
+                            onChange={(value) => setData('rows', value)}
+                        />
                     </div>
 
                     <div className="flex flex-wrap items-end gap-3">
@@ -1257,26 +1267,34 @@ function WatermarkTab({ config }: { config: WatermarkConfig }) {
                         <div className="relative h-[168px] overflow-hidden">
                             <div className="absolute inset-0 flex items-center justify-center">
                                 <div
-                                    className="bt-wm-preview-track"
+                                    className="flex flex-col items-center"
                                     style={{
+                                        gap: 28,
+                                        transform: `rotate(${data.angle}deg)`,
                                         color: data.color,
                                         opacity: data.opacity,
                                         fontSize: `${data.font_size}px`,
-                                        animationDuration: `${data.speed}s`,
-                                        transform: `rotate(${data.angle}deg)`,
                                     }}
                                 >
-                                    {[0, 1].map((half) => (
-                                        <div key={half} className="bt-wm-preview-half">
-                                            {[0, 1, 2, 3].map((tile) => (
-                                                <span key={tile} className="bt-wm-preview-item">
-                                                    <span className="font-semibold uppercase tracking-wider">
-                                                        {preview(data.line1)}
-                                                    </span>
-                                                    <span className="font-mono text-[0.88em]">
-                                                        {preview(data.line2)}
-                                                    </span>
-                                                </span>
+                                    {Array.from({ length: Math.min(Math.max(data.rows, 1), 6) }).map((_, rowIndex) => (
+                                        <div
+                                            key={rowIndex}
+                                            className="bt-wm-preview-track"
+                                            style={{ animationDuration: `${data.speed}s` }}
+                                        >
+                                            {[0, 1].map((half) => (
+                                                <div key={half} className="bt-wm-preview-half">
+                                                    {[0, 1, 2, 3].map((tile) => (
+                                                        <span key={tile} className="bt-wm-preview-item">
+                                                            <span className="font-semibold uppercase tracking-wider">
+                                                                {preview(data.line1)}
+                                                            </span>
+                                                            <span className="font-mono text-[0.88em]">
+                                                                {preview(data.line2)}
+                                                            </span>
+                                                        </span>
+                                                    ))}
+                                                </div>
                                             ))}
                                         </div>
                                     ))}
@@ -1285,7 +1303,7 @@ function WatermarkTab({ config }: { config: WatermarkConfig }) {
                         </div>
 
                         <span className="absolute left-3 top-3 rounded bg-white/85 px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-[#5B6474]">
-                            Pratinjau · opacity {Math.round(data.opacity * 100)}% · {data.speed}s
+                            Pratinjau · {data.rows} baris · opacity {Math.round(data.opacity * 100)}% · {data.speed}s
                         </span>
                     </div>
 
