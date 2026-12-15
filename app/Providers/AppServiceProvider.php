@@ -106,7 +106,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $bus = \App\Services\Realtime\RealtimeBus::class;
 
-        // Badge notifikasi pribadi — realtime ke perangkat penerima saja.
+        // Badge notifikasi pribadi - realtime ke perangkat penerima saja.
         \App\Models\Notification::created(function ($notification) use ($bus) {
             $bus::userChanged('notification', (int) $notification->recipient_id);
         });

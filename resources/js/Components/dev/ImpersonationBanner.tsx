@@ -22,7 +22,7 @@ export default function ImpersonationBanner() {
                     <strong className="font-semibold">{impersonating.current ?? 'pengguna'}</strong>
                     <span className="hidden text-white/70 sm:inline">
                         {' '}
-                        — semua aksi tercatat atas nama {impersonating.name}
+                        - semua aksi tercatat atas nama {impersonating.name}
                     </span>
                 </span>
             </div>

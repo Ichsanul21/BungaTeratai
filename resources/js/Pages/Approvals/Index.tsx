@@ -105,7 +105,7 @@ export default function ApprovalsIndex({
             ellipsis: true,
             render: (comments: string | null) => (
                 <Text type="secondary" italic className="line-clamp-2 text-xs">
-                    {comments ?? '—'}
+                    {comments ?? '-'}
                 </Text>
             ),
         },
@@ -126,13 +126,14 @@ export default function ApprovalsIndex({
             <Head title="Approvals" />
 
             <PageHeader
+                eyebrow="Workflow Persetujuan"
                 title="Approvals"
                 description="Pemeriksaan & persetujuan internal dokumen dan perjalanan. Persetujuan internal ≠ persetujuan otoritas pelayaran."
                 metrics={[
                     { label: 'Menunggu', value: counts.pending, tone: counts.pending > 0 ? 'primary' : 'neutral', sub: 'antrean aktif' },
                     { label: 'Disetujui', value: counts.approved, tone: 'success', sub: 'keputusan internal' },
                     { label: 'Perlu Revisi', value: counts.revision, tone: 'warning', sub: 'dikembalikan' },
-                    { label: 'Antrean Tertua', value: counts.pending > 0 ? oldestLabel : '—', tone: oldestHours >= 24 ? 'danger' : 'neutral', sub: 'sejak diperbarui' },
+                    { label: 'Antrean Tertua', value: counts.pending > 0 ? oldestLabel : '-', tone: oldestHours >= 24 ? 'danger' : 'neutral', sub: 'sejak diperbarui' },
                 ]}
             />
 
@@ -185,7 +186,7 @@ export default function ApprovalsIndex({
                                     <span className="hidden shrink-0 text-xs tabular-nums text-[#5B6474] sm:block">
                                         {formatDateTime(item.updated_at)}
                                     </span>
-                                    <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-[#BA0C2F]">
+                                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#E3E8F0] bg-white px-3 py-1.5 text-sm font-semibold text-[#BA0C2F] transition-colors group-hover:border-[#BA0C2F]/40 group-hover:bg-[#FBEAEE]">
                                         Periksa
                                         <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
                                     </span>
@@ -214,7 +215,7 @@ export default function ApprovalsIndex({
                 style={{ background: '#F5F7FA' }}
             >
                 * Persetujuan eksternal hanya dicatat berdasarkan lampiran bukti/berkas sah dari
-                pihak berwenang — sistem tidak mewakili otoritas pelayaran.
+                pihak berwenang - sistem tidak mewakili otoritas pelayaran.
             </div>
         </AuthenticatedLayout>
     );

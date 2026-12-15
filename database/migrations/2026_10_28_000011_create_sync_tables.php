@@ -23,7 +23,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // Satu batch push/pull — jejak audit per jendela sinkron (standar ISM/PSC).
+        // Satu batch push/pull - jejak audit per jendela sinkron (standar ISM/PSC).
         Schema::create('sync_batches', function (Blueprint $table) {
             $table->id();
             $table->foreignId('device_id')->constrained('devices')->restrictOnDelete();
@@ -55,7 +55,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // Konflik dua arah: JANGAN timpa diam-diam — antre review dengan provenance.
+        // Konflik dua arah: JANGAN timpa diam-diam - antre review dengan provenance.
         Schema::create('sync_conflicts', function (Blueprint $table) {
             $table->id();
             $table->string('entity_type', 40)->index();

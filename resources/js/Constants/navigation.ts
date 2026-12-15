@@ -2,6 +2,7 @@ import {
     Anchor,
     BookOpen,
     Boxes,
+    CalendarCheck,
     ClipboardCheck,
     Cog,
     FileStack,
@@ -12,6 +13,7 @@ import {
     Ship,
     Terminal,
     Users,
+    WalletCards,
     type LucideIcon,
 } from 'lucide-react';
 
@@ -44,6 +46,12 @@ export const NAV_ITEMS: NavItem[] = [
         roles: ['super_admin', 'finance', 'management', 'auditor'],
     },
     {
+        href: '/payroll',
+        label: 'Payroll',
+        icon: WalletCards,
+        roles: ['super_admin', 'finance', 'management', 'ship_ops'],
+    },
+    {
         href: '/inventory',
         label: 'Inventory',
         icon: Boxes,
@@ -53,6 +61,12 @@ export const NAV_ITEMS: NavItem[] = [
         href: '/sdm',
         label: 'SDM & Karyawan',
         icon: Users,
+        roles: ['super_admin', 'ship_ops', 'management', 'finance'],
+    },
+    {
+        href: '/absensi',
+        label: 'Absensi',
+        icon: CalendarCheck,
         roles: ['super_admin', 'ship_ops', 'management', 'finance'],
     },
     { href: '/laporan', label: 'Laporan', icon: ScrollText, roles: [] },
@@ -103,6 +117,38 @@ export function visibleNavItems(userRoles: string[]): NavItem[] {
     return items.filter(
         (item) => item.roles.length === 0 || item.roles.some((r) => userRoles.includes(r)),
     );
+}
+
+export interface NavGroup {
+    key: string;
+    label: string;
+    items: NavItem[];
+}
+
+/** Pemisah / kelompok menu sidebar (Komersial, Operasional, SDM, dst.). */
+export const NAV_GROUP_DEFS: Array<{ key: string; label: string; hrefs: string[] }> = [
+    { key: 'utama', label: 'Utama', hrefs: ['/dashboard'] },
+    { key: 'komersial', label: 'Komersial', hrefs: ['/dokumen', '/armada', '/perjalanan', '/persetujuan'] },
+    { key: 'operasional', label: 'Operasional', hrefs: ['/operasional', '/inventory'] },
+    { key: 'keuangan', label: 'Keuangan', hrefs: ['/keuangan', '/payroll'] },
+    { key: 'sdm', label: 'SDM', hrefs: ['/sdm', '/absensi'] },
+    { key: 'laporan', label: 'Laporan & Audit', hrefs: ['/laporan', '/audit'] },
+    { key: 'sistem', label: 'Sistem', hrefs: ['/pengaturan', '/developer'] },
+];
+
+export function visibleNavGroups(userRoles: string[]): NavGroup[] {
+    const visible = visibleNavItems(userRoles);
+    const byHref = new Map(visible.map((item) => [item.href, item]));
+
+    return NAV_GROUP_DEFS
+        .map((group) => ({
+            key: group.key,
+            label: group.label,
+            items: group.hrefs
+                .map((href) => byHref.get(href))
+                .filter((item): item is NavItem => Boolean(item)),
+        }))
+        .filter((group) => group.items.length > 0);
 }
 
 export const DEMO_ACCOUNTS = [

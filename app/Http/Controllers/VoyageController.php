@@ -348,13 +348,24 @@ class VoyageController extends Controller
                     'requirement_code' => $d->requirement_code,
                     'owner_name' => $d->ownerName(),
                     'group_code' => $d->category?->group_code,
-                ]),'documents' => $voyage->documents()->with('category')->orderByDesc('documents.created_at')->orderByDesc('documents.id')->get()->map(fn ($d) => [
-                'id' => $d->id,
-                'document_name' => $d->document_name,
-                'requirement_code' => $d->requirement_code,
-                'verification_status' => $d->verification_status,
-                'group_code' => $d->category?->group_code,
-            ]),
+                ]),
+            'documents' => $voyage->documents()->with(['category', 'versions'])->orderByDesc('documents.created_at')->orderByDesc('documents.id')->get()->map(function ($d) {
+                $meta = app(\App\Services\DocumentPreviewService::class)->metadata($d);
+
+                return [
+                    'id' => $d->id,
+                    'document_name' => $d->document_name,
+                    'document_number' => $d->document_number,
+                    'requirement_code' => $d->requirement_code,
+                    'verification_status' => $d->verification_status,
+                    'group_code' => $d->category?->group_code,
+                    'category_name' => $d->category?->name,
+                    'owner_name' => $d->ownerName(),
+                    'source_type' => $d->source_type,
+                    'issue_date' => $d->issue_date?->toDateString(),
+                    ...$meta,
+                ];
+            }),
             'events' => $voyage->events->map(fn ($e) => [
                 'id' => $e->id,
                 'event_type' => $e->event_type,
@@ -561,9 +572,9 @@ class VoyageController extends Controller
         $this->workflow->recordEvent(
             $voyage,
             \App\Enums\VoyageEventType::PassengerChange,
-            'Log penumpang — '.ucfirst($data['type'])
+            'Log penumpang - '.ucfirst($data['type'])
                 .(($data['count'] ?? null) !== null ? ": {$data['count']}" : '')
-                .(($data['note'] ?? null) ? " — {$data['note']}" : ''),
+                .(($data['note'] ?? null) ? " - {$data['note']}" : ''),
         );
 
         return back()->with('success', 'Log penumpang tercatat.');
@@ -653,7 +664,7 @@ class VoyageController extends Controller
         $this->authorize('update', $voyage);
 
         if (in_array($voyage->voyage_status, ['departed', 'in_transit', 'arrived', 'voyage_closure', 'completed', 'cancelled'], true)) {
-            return back()->with('error', 'Perjalanan yang sudah berlayar/selesai tidak dapat diedit — gunakan catatan perjalanan.');
+            return back()->with('error', 'Perjalanan yang sudah berlayar/selesai tidak dapat diedit - gunakan catatan perjalanan.');
         }
 
         $this->normalizeCurrencyInputs($request, ['freight_rate', 'demurrage_per_day']);
@@ -806,7 +817,7 @@ class VoyageController extends Controller
         return $data;
     }
 
-    // ===== Charter SPAL — Keagenan & Detail (B3) =====
+    // ===== Charter SPAL - Keagenan & Detail (B3) =====
 
     public function storeAgency(Request $request, Voyage $voyage)
     {
@@ -837,26 +848,22 @@ class VoyageController extends Controller
         ]);
         $agency->update(['letter_no' => $numbered['number']]);
 
-        // Dokumen terbitan = arsip terpadu
-        $doc = \App\Models\Document::create([
-            'document_name' => "Penunjukan Keagenan ({$data['port_type']}) — {$voyage->voyage_code}",
+        // Dokumen terbitan = arsip terpadu (tanpa duplikasi)
+        $archive = app(\App\Services\DocumentArchiveService::class);
+        $doc = $archive->createIssuedPlaceholder('KEAGENAN', "Penunjukan Keagenan ({$data['port_type']}) - {$voyage->voyage_code}", [
             'category_id' => \App\Models\DocumentCategory::where('group_code', 'E')->value('id'),
             'document_number' => $numbered['number'],
-            'owner_type' => 'vessel',
             'owner_id' => $voyage->vessel_id,
-            'source_type' => 'terbitan',
-            'template_id' => \App\Models\DocumentTemplate::where('code', 'KEAGENAN')->value('id'),
             'period' => now()->format('Y-m'),
             'issue_date' => now()->toDateString(),
-            'has_expiry' => false,
-            'verification_status' => 'verified',
             'uploaded_by' => auth()->id(),
         ]);
-        $doc->voyages()->attach($voyage->id);
+        $doc->voyages()->syncWithoutDetaching([$voyage->id]);
+        $archive->link($doc, 'agency_appointment', $agency->id);
 
         AuditService::log('agency_created', 'voyage', $voyage->id, null, $data, "Surat keagenan {$data['port_type']} diterbitkan: {$numbered['number']}");
 
-        return back()->with('success', "Surat keagenan {$data['port_type']} diterbitkan — nomor {$numbered['number']}.");
+        return back()->with('success', "Surat keagenan {$data['port_type']} diterbitkan - nomor {$numbered['number']}.");
     }
 
     public function deleteAgency(Voyage $voyage, \App\Models\AgencyAppointment $agency)
@@ -870,7 +877,7 @@ class VoyageController extends Controller
         return back()->with('success', 'Surat keagenan dihapus.');
     }
 
-    /** Update detail charter (DSR & tahap) — DSR wajib sebelum pelunasan. */
+    /** Update detail charter (DSR & tahap) - DSR wajib sebelum pelunasan. */
     public function updateCharter(Request $request, Voyage $voyage)
     {
         $this->authorize('update', $voyage);
@@ -882,7 +889,7 @@ class VoyageController extends Controller
         ]);
 
         if ($data['charter_stage'] === 'pelunasan' && empty($data['dsr_mt']) && ! $voyage->dsr_mt) {
-            return back()->with('error', 'Tahap pelunasan membutuhkan DSR (total muatan MT dari nakhoda) — isi DSR terlebih dahulu.');
+            return back()->with('error', 'Tahap pelunasan membutuhkan DSR (total muatan MT dari nakhoda) - isi DSR terlebih dahulu.');
         }
 
         $before = $voyage->only(['dsr_mt', 'dsr_date', 'charter_stage']);
@@ -895,7 +902,7 @@ class VoyageController extends Controller
         return back()->with('success', 'Detail charter diperbarui (tahap: '.$data['charter_stage'].').');
     }
 
-    /** Tahapan charter (satu-satunya stage machine — materi SPAL EXC). */
+    /** Tahapan charter (satu-satunya stage machine - materi SPAL EXC). */
     private const CHARTER_STAGES = ['si', 'spal', 'dp', 'keagenan_muat', 'dsr', 'pelunasan', 'keagenan_bongkar', 'closing'];
 
     /**
@@ -912,6 +919,7 @@ class VoyageController extends Controller
             'fp_number' => ['nullable', 'string', 'max:60'],
             'issue_date' => ['nullable', 'date'],
             'due_date' => ['nullable', 'date'],
+            'fp_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
         ]);
 
         if (! $voyage->spal_number) {
@@ -932,7 +940,7 @@ class VoyageController extends Controller
 
         if ($data['kind'] === 'pelunasan') {
             if (! $voyage->dsr_mt) {
-                return back()->with('error', 'Pelunasan membutuhkan DSR (total muatan MT dari nakhoda) — isi DSR pada detail charter terlebih dahulu.');
+                return back()->with('error', 'Pelunasan membutuhkan DSR (total muatan MT dari nakhoda) - isi DSR pada detail charter terlebih dahulu.');
             }
             $freight = $isLumpsum ? $rate : $rate * (float) $voyage->dsr_mt;
             $subtotal = round($freight - $dpPaid);
@@ -977,13 +985,13 @@ class VoyageController extends Controller
             'total' => $total,
             'created_by' => auth()->id(),
             'notes' => $data['kind'] === 'pelunasan'
-                ? 'Pelunasan freight charter (DSR '.number_format((float) $voyage->dsr_mt, 2, ',', '.').' MT) — terbit dari voyage.'
-                : 'DP freight charter — terbit dari voyage (terms '.($voyage->payment_terms ?? '-').').',
+                ? 'Pelunasan freight charter (DSR '.number_format((float) $voyage->dsr_mt, 2, ',', '.').' MT) - terbit dari voyage.'
+                : 'DP freight charter - terbit dari voyage (terms '.($voyage->payment_terms ?? '-').').',
         ]);
 
         $desc = $data['kind'] === 'pelunasan'
-            ? 'Pelunasan Freight Charter Contract — DSR '.number_format((float) $voyage->dsr_mt, 2, ',', '.').' MT x Rp. '.number_format($rate, 0, ',', '.').' (sisa setelah DP)'
-            : (($data['kind'] === 'dp100' ? 'Pembayaran Penuh' : 'Down Payment').' Freight Charter Contract — '
+            ? 'Pelunasan Freight Charter Contract - DSR '.number_format((float) $voyage->dsr_mt, 2, ',', '.').' MT x Rp. '.number_format($rate, 0, ',', '.').' (sisa setelah DP)'
+            : (($data['kind'] === 'dp100' ? 'Pembayaran Penuh' : 'Down Payment').' Freight Charter Contract - '
                 .number_format((float) ($cargo->weight_ton ?? 0), 0, ',', '.').' MT x Rp. '.number_format($rate, 0, ',', '.')
                 .' ('.$voyage->origin.' → '.$voyage->destination.')');
 
@@ -1013,38 +1021,67 @@ class VoyageController extends Controller
             'status' => 'tercatat', 'paid_at' => null,
         ]);
 
-        // FP file (materi: input No FP + upload file FP — tanpa generate)
+        // FP file (materi: input No FP + upload file FP, tanpa generate)
         $fpNote = '';
         if ($request->hasFile('fp_file')) {
-            $path = $request->file('fp_file')->store('documents', 'local');
-            $fpDoc = \App\Models\Document::create([
-                'document_name' => 'Faktur Pajak '.($data['fp_number'] ?? $invoice->number),
-                'category_id' => \App\Models\DocumentCategory::where('group_code', 'E')->value('id'),
-                'document_number' => $data['fp_number'] ?? null,
-                'owner_type' => 'vessel',
-                'owner_id' => $voyage->vessel_id,
-                'source_type' => 'unggahan',
-                'issue_date' => $issueDate->toDateString(),
-                'has_expiry' => false,
-                'verification_status' => 'verified',
-                'uploaded_by' => auth()->id(),
-                'responsible_person' => auth()->user()?->name,
-                'archive_location' => 'FP lampiran invoice charter',
-                'file_path' => $path,
-                'notes' => 'Faktur Pajak invoice '.$invoice->number,
-            ]);
-            $ver = \App\Models\DocumentVersion::create([
-                'document_id' => $fpDoc->id,
-                'version_number' => 1,
-                'file_path' => $path,
-                'file_mime' => $request->file('fp_file')->getClientMimeType(),
-                'file_size' => $request->file('fp_file')->getSize(),
-                'uploaded_at' => now(),
-                'uploaded_by' => auth()->id(),
-                'revision_notes' => 'Upload FP dari halaman voyage',
-            ]);
-            $fpDoc->update(['current_version_id' => $ver->id]);
-            $fpDoc->voyages()->attach($voyage->id);
+            $file = $request->file('fp_file');
+            $path = $file->store('documents', 'local');
+            $archive = app(\App\Services\DocumentArchiveService::class);
+            $fpNumber = $data['fp_number'] ?? null;
+            $fpName = 'Faktur Pajak '.($fpNumber ?? $invoice->number);
+
+            // Hindari dokumen ganda: pakai ulang FP yang sudah tertaut ke invoice ini.
+            $fpDoc = \App\Models\Document::where('source_type', 'unggahan')
+                ->where('document_name', $fpName)
+                ->whereHas('links', fn ($q) => $q->where('linkable_type', 'invoice')->where('linkable_id', $invoice->id))
+                ->first();
+
+            if (! $fpDoc && $fpNumber) {
+                $fpDoc = \App\Models\Document::where('source_type', 'unggahan')
+                    ->where('document_number', $fpNumber)
+                    ->where('owner_type', 'vessel')
+                    ->where('owner_id', $voyage->vessel_id)
+                    ->where('document_name', 'like', 'Faktur Pajak%')
+                    ->first();
+            }
+
+            if (! $fpDoc) {
+                $fpDoc = \App\Models\Document::create([
+                    'document_name' => $fpName,
+                    'category_id' => \App\Models\DocumentCategory::where('group_code', 'E')->value('id'),
+                    'document_number' => $fpNumber,
+                    'owner_type' => 'vessel',
+                    'owner_id' => $voyage->vessel_id,
+                    'source_type' => 'unggahan',
+                    'archive_number' => $archive->nextArchiveNumber('FP'),
+                    'period' => $issueDate->format('Y-m'),
+                    'issue_date' => $issueDate->toDateString(),
+                    'has_expiry' => false,
+                    'verification_status' => 'verified',
+                    'uploaded_by' => auth()->id(),
+                    'responsible_person' => auth()->user()?->name,
+                    'archive_location' => 'FP lampiran invoice charter',
+                    'notes' => 'Faktur Pajak invoice '.$invoice->number,
+                ]);
+            } else {
+                $fpDoc->update([
+                    'owner_type' => 'vessel',
+                    'owner_id' => $voyage->vessel_id,
+                    'period' => $issueDate->format('Y-m'),
+                    'issue_date' => $issueDate->toDateString(),
+                    'archive_number' => $fpDoc->archive_number ?: $archive->nextArchiveNumber('FP'),
+                ]);
+            }
+
+            $archive->attachFile(
+                $fpDoc,
+                $path,
+                $file->getMimeType() ?: $file->getClientMimeType(),
+                $file->getSize(),
+                'Upload FP dari halaman voyage',
+            );
+            $fpDoc->voyages()->syncWithoutDetaching([$voyage->id]);
+            $archive->link($fpDoc, 'invoice', $invoice->id);
             $fpNote = ' File FP terlampir.';
         }
 
@@ -1060,14 +1097,14 @@ class VoyageController extends Controller
         app(\App\Services\Generators\DocumentGeneratorService::class)->generateCharterInvoice($invoice->fresh(), $data['kind']);
 
         $this->workflow->recordEvent($voyage, \App\Enums\VoyageEventType::StatusChanged,
-            'Invoice charter terbit: '.$invoice->number.' — Rp '.number_format($total, 0, ',', '.')
+            'Invoice charter terbit: '.$invoice->number.' - Rp '.number_format($total, 0, ',', '.')
             .' ('.($data['kind'] === 'pelunasan' ? 'Pelunasan' : 'DP').')');
 
         \App\Services\AuditService::log('invoice_issued', 'invoice', $invoice->id, null, $data,
             "Invoice charter {$invoice->number} terbit dari voyage {$voyage->voyage_code}");
 
         return back()->with('success',
-            "Invoice charter {$invoice->number} terbit — Rp ".number_format($total, 0, ',', '.')
+            "Invoice charter {$invoice->number} terbit - Rp ".number_format($total, 0, ',', '.')
             .' & PDF terarsip.'.($data['fp_number'] ? " FP: {$data['fp_number']}." : '').$fpNote);
     }
 
@@ -1118,7 +1155,7 @@ class VoyageController extends Controller
         $label = $stageLabels[$data['progress_stage']] ?? $data['progress_stage'];
         $desc = 'Progress tahapan kapal: '.$label.(! empty($data['notes']) ? ' - '.$data['notes'] : '');
 
-        // Disatukan ke charter_stage (satu stage machine) — progress dicatat sebagai event.
+        // Disatukan ke charter_stage (satu stage machine) - progress dicatat sebagai event.
         $this->workflow->recordEvent($voyage, \App\Enums\VoyageEventType::StatusChanged, $desc);
         AuditService::log('progress_stage_event', 'voyage', $voyage->id, null, $data, $desc);
 
@@ -1164,7 +1201,7 @@ class VoyageController extends Controller
 
         AuditService::log('fuel_log_created', 'voyage', $voyage->id, null, $data, "Catatan BBM perjalanan ditambahkan: {$log->liters} L");
 
-        return back()->with('success', "Data BBM perjalanan tersimpan ({$log->liters} L — status: {$log->analysis_status}).");
+        return back()->with('success', "Data BBM perjalanan tersimpan ({$log->liters} L - status: {$log->analysis_status}).");
     }
 
     private function calculateDemurrageFacts(Voyage $voyage): array

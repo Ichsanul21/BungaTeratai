@@ -90,7 +90,7 @@ class SyncEngine {
         this.started = true;
 
         window.addEventListener('online', () => {
-            this.set({ online: true, mode: computeMode(), lastMessage: 'Koneksi kembali — menyinkronkan…' });
+            this.set({ online: true, mode: computeMode(), lastMessage: 'Koneksi kembali - menyinkronkan…' });
             void this.flush();
         });
         window.addEventListener('offline', () => {
@@ -271,10 +271,10 @@ class SyncEngine {
                 await syncDb.outbox.update(item.key, {
                     status: item.retries + 1 >= MAX_RETRIES ? 'error' : 'pending',
                     retries: item.retries + 1,
-                    last_error: 'Jaringan gagal — akan dicoba lagi',
+                    last_error: 'Jaringan gagal - akan dicoba lagi',
                 });
             }
-            this.set({ lastMessage: 'Sinkron terputus (jaringan) — otomatis dicoba lagi.' });
+            this.set({ lastMessage: 'Sinkron terputus (jaringan) - otomatis dicoba lagi.' });
         } finally {
             this.set({ syncing: false });
             await this.refreshCounts();
@@ -305,7 +305,7 @@ class SyncEngine {
 
             await this.refreshConflicts();
         } catch {
-            /* offline wajar / server sibuk — abaikan */
+            /* offline wajar / server sibuk - abaikan */
         }
     }
 
@@ -315,7 +315,7 @@ class SyncEngine {
             await syncDb.conflicts.bulkPut(response.conflicts.map((c) => ({ ...c })) as never[]);
             await this.refreshCounts();
         } catch {
-            /* butuh izin sync.conflicts / offline — abaikan */
+            /* butuh izin sync.conflicts / offline - abaikan */
         }
     }
 

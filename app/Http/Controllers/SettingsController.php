@@ -310,7 +310,7 @@ class SettingsController extends Controller
 
         $open = Invoice::where('customer_id', $customer->id)->whereIn('status', ['unpaid', 'partial'])->count();
         if ($open > 0) {
-            return back()->with('error', "Customer masih memiliki {$open} invoice belum lunas — tidak dapat diubah/dihapus identitasnya.");
+            return back()->with('error', "Customer masih memiliki {$open} invoice belum lunas - tidak dapat diubah/dihapus identitasnya.");
         }
 
         $data = $request->validate([
@@ -411,7 +411,7 @@ class SettingsController extends Controller
 
         $used = \App\Models\InvoiceItem::where('service_catalog_id', $catalog->id)->count();
         if ($used > 0) {
-            return back()->with('error', "Katalog sudah dipakai di {$used} item invoice — tidak dapat dihapus.");
+            return back()->with('error', "Katalog sudah dipakai di {$used} item invoice - tidak dapat dihapus.");
         }
 
         AuditService::log('deleted', 'service_catalog', $catalog->id, $catalog->toArray(), null, "Katalog dihapus: {$catalog->name}");
@@ -457,7 +457,7 @@ class SettingsController extends Controller
 
         $used = \App\Models\Document::where('category_id', $category->id)->count();
         if ($used > 0) {
-            return back()->with('error', "Kategori dipakai {$used} dokumen — tidak dapat dihapus.");
+            return back()->with('error', "Kategori dipakai {$used} dokumen - tidak dapat dihapus.");
         }
 
         AuditService::log('deleted', 'document_category', $category->id, $category->toArray(), null, "Kategori dihapus: {$category->code}");
@@ -505,6 +505,6 @@ class SettingsController extends Controller
 
         AuditService::log('counter_reset', 'document_template', $template->id, null, ['kind' => $request->string('kind')], "Counter {$column} direset: {$template->code}");
 
-        return back()->with('success', "Counter {$request->string('kind')} template {$template->code} direset ke 0. (Catatan: nomor lama tidak dipakai ulang — reset hanya untuk proyeksi nomor berikutnya.)");
+        return back()->with('success', "Counter {$request->string('kind')} template {$template->code} direset ke 0. (Catatan: nomor lama tidak dipakai ulang - reset hanya untuk proyeksi nomor berikutnya.)");
     }
 }

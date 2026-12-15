@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * "Masuk sebagai" — developer dapat melihat aplikasi dari sudut pandang user
+ * "Masuk sebagai" - developer dapat melihat aplikasi dari sudut pandang user
  * mana pun tanpa mengetahui sandinya. Seluruh aksi selama impersonasi masuk
  * ke dev_activity_logs dengan aktor = developer asal.
  */

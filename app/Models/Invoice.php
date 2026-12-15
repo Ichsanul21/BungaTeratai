@@ -20,6 +20,15 @@ class Invoice extends Model
         'ppn_rate' => 'float',
         'total' => 'float',
         'ppn_amount' => 'float',
+        'jasa_total' => 'float',
+        'material_total' => 'float',
+        'dpp' => 'float',
+        'pph_rate' => 'float',
+        'dp_applied' => 'float',
+        'retention_pct' => 'float',
+        'retention_amount' => 'float',
+        'tax_invoice_date' => 'date:Y-m-d',
+        'paid_at' => 'date:Y-m-d',
     ];
 
     public function customer()

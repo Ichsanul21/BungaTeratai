@@ -20,12 +20,22 @@ import type { ColumnsType } from 'antd/es/table';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     CalendarClock,
+    Download,
     FileCheck2,
     FileStack,
     FileText,
     Plus,
 } from 'lucide-react';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useMemo, useState } from 'react';
+
+type ExportBasis = 'label' | 'kelompok' | 'pemilik' | 'vessel';
+
+const EXPORT_BASIS_OPTIONS: Array<{ value: ExportBasis; label: string; hint: string }> = [
+    { value: 'label', label: 'Label', hint: 'Folder per kategori dokumen, lalu pemilik' },
+    { value: 'kelompok', label: 'Kelompok', hint: 'Folder per kelompok A sampai G, lalu kategori' },
+    { value: 'pemilik', label: 'Pemilik', hint: 'Folder per jenis pemilik, nama pemilik, lalu kategori' },
+    { value: 'vessel', label: 'Vessel', hint: 'Folder per kapal, lalu kategori dokumen' },
+];
 
 interface DocRow {
     id: number;
@@ -130,6 +140,9 @@ export default function DocumentsIndex({
 }>) {
     const [search, setSearch] = useState(filters.search ?? '');
     const [letterOpen, setLetterOpen] = useState(false);
+    const [exportOpen, setExportOpen] = useState(false);
+    const [exportBasis, setExportBasis] = useState<ExportBasis>('label');
+    const [exportValues, setExportValues] = useState<string[]>([]);
     const letterForm = useForm({
         to: '',
         subject: '',
@@ -144,6 +157,43 @@ export default function DocumentsIndex({
     const activeValidity = filters.validity ?? '';
 
     const totalAll = VALIDITY_TILES.reduce((s, t) => s + (validityCounts[t.key] ?? 0), 0);
+
+    const exportOptions = useMemo(() => {
+        if (exportBasis === 'label') {
+            return categories.map((c) => ({ value: c.code, label: `${c.code} · ${c.name}` }));
+        }
+        if (exportBasis === 'kelompok') {
+            return GROUPS.filter((g) => g.code).map((g) => ({ value: g.code, label: `${g.code} · ${g.label}` }));
+        }
+        if (exportBasis === 'pemilik') {
+            return [
+                { value: 'company', label: 'Perusahaan (PT Bunga Teratai)' },
+                { value: 'vessel', label: 'Kapal (seluruh vessel)' },
+                { value: 'crew', label: 'ABK' },
+            ];
+        }
+        return vessels.map((v) => ({ value: String(v.id), label: v.vessel_name }));
+    }, [exportBasis, categories, vessels]);
+
+    const toggleExportValue = (value: string) => {
+        setExportValues((prev) =>
+            prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value],
+        );
+    };
+
+    const changeExportBasis = (basis: ExportBasis) => {
+        setExportBasis(basis);
+        setExportValues([]);
+    };
+
+    const downloadExport = () => {
+        if (exportValues.length === 0) return;
+        const params = new URLSearchParams();
+        params.set('basis', exportBasis);
+        exportValues.forEach((value) => params.append('values[]', value));
+        window.location.href = `/dokumen/export/zip?${params.toString()}`;
+        setExportOpen(false);
+    };
 
     const activeFilterCount = [
         'search',
@@ -331,18 +381,23 @@ export default function DocumentsIndex({
                 title="Document Center"
                 description="Seluruh dokumen perusahaan, kapal, awak, dan perjalanan dalam satu register terpadu. Status verifikasi dan masa berlaku disajikan terpisah agar keduanya tidak tertukar."
                 actions={
-                    canCreate && (
-                        <>
-                            <Button onClick={() => setLetterOpen(true)} icon={<FileText size={15} />}>
-                                Terbitkan Surat Umum
-                            </Button>
-                            <Link href="/dokumen/create">
-                                <Button type="primary" icon={<Plus size={16} />}>
-                                    Unggah Dokumen
+                    <>
+                        {canCreate && (
+                            <>
+                                <Button onClick={() => setLetterOpen(true)} icon={<FileText size={15} />}>
+                                    Terbitkan Surat Umum
                                 </Button>
-                            </Link>
-                        </>
-                    )
+                                <Link href="/dokumen/create">
+                                    <Button type="primary" icon={<Plus size={16} />}>
+                                        Unggah Dokumen
+                                    </Button>
+                                </Link>
+                            </>
+                        )}
+                        <Button onClick={() => setExportOpen(true)} icon={<Download size={15} />}>
+                            Export ZIP
+                        </Button>
+                    </>
                 }
             />
 
@@ -717,6 +772,102 @@ export default function DocumentsIndex({
                         </Button>
                     </div>
                 </form>
+            </Modal>
+
+            <Modal
+                show={exportOpen}
+                onClose={() => setExportOpen(false)}
+                maxWidth="lg"
+                title="Export Dokumen (ZIP)"
+                description="Pilih dasar pengelompokan, lalu pilih satu atau beberapa kategori. Struktur folder di dalam ZIP mengikuti kategori yang dipilih."
+                footer={
+                    <>
+                        <Button onClick={() => setExportOpen(false)}>Batal</Button>
+                        <Button
+                            type="primary"
+                            icon={<Download size={15} />}
+                            disabled={exportValues.length === 0}
+                            onClick={downloadExport}
+                        >
+                            Unduh ZIP ({exportValues.length} dipilih)
+                        </Button>
+                    </>
+                }
+            >
+                <div className="space-y-5 p-4 sm:p-6">
+                    <div>
+                        <label className="mb-1.5 block text-xs font-medium text-[#5B6474]">
+                            Kelompokkan berdasarkan
+                        </label>
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                            {EXPORT_BASIS_OPTIONS.map((option) => {
+                                const active = exportBasis === option.value;
+                                return (
+                                    <button
+                                        key={option.value}
+                                        type="button"
+                                        onClick={() => changeExportBasis(option.value)}
+                                        className={`rounded-xl border px-3 py-2 text-left text-sm font-medium transition-colors ${
+                                            active
+                                                ? 'border-[#BA0C2F] bg-[#FBEAEE] text-[#BA0C2F]'
+                                                : 'border-[#E3E8F0] bg-white text-[#111827] hover:border-[#111827]/20'
+                                        }`}
+                                    >
+                                        {option.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        <p className="mt-1.5 text-xs text-[#5B6474]">
+                            {EXPORT_BASIS_OPTIONS.find((o) => o.value === exportBasis)?.hint}.
+                        </p>
+                    </div>
+
+                    <div>
+                        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                            <label className="text-xs font-medium text-[#5B6474]">
+                                Pilih {EXPORT_BASIS_OPTIONS.find((o) => o.value === exportBasis)?.label}
+                            </label>
+                            <div className="flex items-center gap-3 text-xs">
+                                <button
+                                    type="button"
+                                    className="font-medium text-[#BA0C2F] hover:underline"
+                                    onClick={() => setExportValues(exportOptions.map((o) => o.value))}
+                                >
+                                    Pilih semua
+                                </button>
+                                <button
+                                    type="button"
+                                    className="font-medium text-[#5B6474] hover:underline"
+                                    onClick={() => setExportValues([])}
+                                >
+                                    Kosongkan
+                                </button>
+                            </div>
+                        </div>
+                        <div className="max-h-64 overflow-y-auto rounded-xl border border-[#E3E8F0] bg-white">
+                            {exportOptions.map((option) => (
+                                <label
+                                    key={option.value}
+                                    className="flex cursor-pointer items-center gap-2.5 border-b border-[#F1F4F8] px-3 py-2.5 text-sm text-[#111827] last:border-b-0 hover:bg-[#F8FAFC]"
+                                >
+                                    <input
+                                        type="checkbox"
+                                        checked={exportValues.includes(option.value)}
+                                        onChange={() => toggleExportValue(option.value)}
+                                        className="h-4 w-4 rounded border-[#CBD5E1] accent-[#BA0C2F]"
+                                    />
+                                    <span className="min-w-0 break-words">{option.label}</span>
+                                </label>
+                            ))}
+                        </div>
+                        <p className="mt-2 text-xs leading-relaxed text-[#5B6474]">
+                            ZIP berisi berkas dokumen sesuai struktur folder pilihan dan
+                            Daftar_Dokumen.csv sebagai manifest. Dokumen tanpa berkas tetap
+                            tercatat di manifest.
+                        </p>
+                    </div>
+                </div>
             </Modal>
         </AuthenticatedLayout>
     );

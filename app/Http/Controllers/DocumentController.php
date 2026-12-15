@@ -13,6 +13,9 @@ use App\Models\Notification;
 use App\Models\Role;
 use App\Models\Vessel;
 use App\Services\AuditService;
+use App\Services\DocumentArchiveService;
+use App\Services\DocumentExportService;
+use App\Services\DocumentPreviewService;
 use App\Services\ReminderService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -22,6 +25,9 @@ use Inertia\Response;
 
 class DocumentController extends Controller
 {
+    /** Format berkas yang diterima Document Center (PDF, gambar, dan Office). */
+    private const ACCEPTED_MIMES = 'pdf,jpg,jpeg,png,doc,docx,xls,xlsx,ppt,pptx';
+
     public function index(Request $request): Response
     {
         $this->authorize('viewAny', Document::class);
@@ -140,7 +146,7 @@ class DocumentController extends Controller
             'responsible_person' => ['nullable', 'string', 'max:120'],
             'archive_location' => ['nullable', 'string', 'max:180'],
             'notes' => ['nullable', 'string', 'max:2000'],
-            'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'file' => ['required', 'file', 'mimes:'.self::ACCEPTED_MIMES, 'max:10240'],
             // Arsip terpadu (B1)
             'voyage_id' => ['nullable', 'exists:voyages,id'],
             'auto_archive_number' => ['nullable', 'boolean'],
@@ -170,13 +176,11 @@ class DocumentController extends Controller
             }
         }
 
-        // Nomor arsip internal (unggahan scan) — opsional, counter per kode requirement
+        // Nomor arsip internal (unggahan scan), opsional, counter per kode requirement
         $archiveNumber = null;
         if ($request->boolean('auto_archive_number')) {
-            $kode = strtoupper($data['requirement_code'] ?? ($data['owner_type'] === 'vessel' ? 'DOC' : 'UMM'));
-            $year = now()->year;
-            $seq = Document::where('archive_number', 'like', "ARS/{$kode}/{$year}/%")->count() + 1;
-            $archiveNumber = sprintf('ARS/%s/%d/%03d', $kode, $year, $seq);
+            $kode = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $data['requirement_code'] ?? ($data['owner_type'] === 'vessel' ? 'DOC' : 'UMM')));
+            $archiveNumber = app(DocumentArchiveService::class)->nextArchiveNumber($kode ?: 'DOC');
         }
 
         $file = $request->file('file');
@@ -229,6 +233,7 @@ class DocumentController extends Controller
         $document->load(['category', 'versions' => fn ($q) => $q->orderByDesc('uploaded_at')->orderByDesc('id'), 'voyages']);
 
         $user = auth()->user();
+        $fileMeta = $this->fileMetadata($document);
 
         return Inertia::render('Documents/Show', [
             'document' => [
@@ -252,6 +257,12 @@ class DocumentController extends Controller
                 'updated_at' => $document->updated_at?->toDateTimeString(),
                 'current_version_id' => $document->current_version_id,
                 'file_path' => $document->file_path,
+                'file_name' => $fileMeta['file_name'],
+                'file_mime' => $fileMeta['file_mime'],
+                'file_size' => $fileMeta['file_size'],
+                'file_extension' => $fileMeta['file_extension'],
+                'file_exists' => $fileMeta['file_exists'],
+                'preview_kind' => $fileMeta['preview_kind'],
                 'validity' => app(ReminderService::class)
                     ->validity($document->expiry_date?->toDateString(), $document->has_expiry),
                 'days_left' => app(ReminderService::class)
@@ -469,7 +480,7 @@ class DocumentController extends Controller
         $this->authorize('update', $document);
 
         $request->validate([
-            'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'file' => ['required', 'file', 'mimes:'.self::ACCEPTED_MIMES, 'max:10240'],
             'revision_notes' => ['nullable', 'string', 'max:500'],
         ]);
 
@@ -517,7 +528,8 @@ class DocumentController extends Controller
 
     /**
      * Tampilkan berkas dokumen langsung di browser (inline) untuk pratinjau.
-     * Memakai otorisasi unduh yang sama; dokumen terbitan bisa diregenerasi.
+     * PDF/gambar dikirim apa adanya; Word/Excel/PowerPoint dirender menjadi
+     * halaman pratinjau HTML; format lain memakai halaman fallback unduhan.
      */
     public function preview(Request $request, Document $document, ?int $versionId = null)
     {
@@ -526,7 +538,7 @@ class DocumentController extends Controller
         $path = $this->resolveDocumentPath($document, $versionId);
 
         if (! $path) {
-            return back()->with('error', 'Dokumen belum diunggah atau tidak ditemukan.');
+            abort(404, 'Dokumen belum diunggah atau berkas tidak ditemukan.');
         }
 
         $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
@@ -538,11 +550,82 @@ class DocumentController extends Controller
         };
         $name = preg_replace('/[^A-Za-z0-9._-]+/', '_', $document->document_name).($ext ? ".{$ext}" : '');
 
-        return Storage::disk('local')->response($path, $name, [
-            'Content-Type' => $mime,
-            'Content-Disposition' => 'inline; filename="'.$name.'"',
+        if (in_array($ext, ['pdf', 'jpg', 'jpeg', 'png'], true)) {
+            return Storage::disk('local')->response($path, $name, [
+                'Content-Type' => $mime,
+                'Content-Disposition' => 'inline; filename="'.$name.'"',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        }
+
+        $preview = app(DocumentPreviewService::class)->build(Storage::disk('local')->path($path), $ext);
+        $meta = $this->fileMetadata($document, $versionId);
+        $document->loadMissing('category');
+        $typeLabels = [
+            'word' => 'Dokumen Word',
+            'excel' => 'Spreadsheet Excel',
+            'powerpoint' => 'Presentasi PowerPoint',
+            'unsupported' => 'Berkas Office',
+        ];
+
+        return response()->view('documents.preview-office', [
+            'document' => $document,
+            'preview' => $preview,
+            'fileName' => $meta['file_name'] ?: $name,
+            'typeLabel' => $typeLabels[$preview['kind']] ?? strtoupper($ext),
+            'fileSize' => $meta['file_size'],
+            'formattedSize' => $meta['file_size'] !== null ? $this->formatBytes((int) $meta['file_size']) : null,
+            'ownerName' => $document->ownerName() ?: 'PT Bunga Teratai',
+            'documentDate' => $document->issue_date?->format('d/m/Y') ?? $document->created_at?->format('d/m/Y'),
+            'categoryName' => $document->category?->name ?? 'Tanpa kategori',
+        ], 200, [
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    /**
+     * Export batch dokumen terpilih ke satu berkas ZIP.
+     * Basis: label (kategori), kelompok, pemilik, atau vessel.
+     */
+    public function exportZip(Request $request)
+    {
+        $this->authorize('viewAny', Document::class);
+
+        $data = $request->validate([
+            'basis' => ['required', 'in:label,kelompok,pemilik,vessel'],
+            'values' => ['required', 'array', 'min:1'],
+            'values.*' => ['string', 'max:120'],
+        ]);
+
+        $result = app(DocumentExportService::class)->buildZip($data['basis'], $data['values']);
+
+        return response()
+            ->download($result['path'], $result['filename'], [
+                'Content-Type' => 'application/zip',
+            ])
+            ->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Metadata berkas untuk pratinjau & informasi dokumen.
+     *
+     * @return array{file_name: ?string, file_mime: ?string, file_size: ?int, file_extension: ?string, file_exists: bool, preview_kind: string}
+     */
+    private function fileMetadata(Document $document, ?int $versionId = null): array
+    {
+        return app(DocumentPreviewService::class)->metadata($document, $versionId);
+    }
+
+    private function formatBytes(int $bytes): string
+    {
+        if ($bytes >= 1048576) {
+            return number_format($bytes / 1048576, 2, ',', '.').' MB';
+        }
+        if ($bytes >= 1024) {
+            return number_format($bytes / 1024, 1, ',', '.').' KB';
+        }
+
+        return $bytes.' B';
     }
 
     /**
@@ -589,7 +672,7 @@ class DocumentController extends Controller
             } elseif ($templateCode === 'INV_FINANCE' || str_contains($document->document_name, 'Invoice')) {
                 $inv = \App\Models\Invoice::where('number', $document->document_number)->first();
                 if ($inv) {
-                    $path = $generator->generateFinanceInvoice($inv);
+                    $path = $generator->generateFinanceInvoice($inv)['path'];
                 }
             }
         }

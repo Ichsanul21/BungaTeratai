@@ -166,7 +166,7 @@ class FleetController extends Controller
                 'created_at' => $vessel->created_at?->toDateString(),
             ],
             'completeness' => $calc,
-            'documents' => $vessel->documents()->with('category')->orderByDesc('created_at')->orderByDesc('id')->get()->map([$this, 'mapDocument']),
+            'documents' => $vessel->documents()->with(['category', 'versions'])->orderByDesc('created_at')->orderByDesc('id')->get()->map([$this, 'mapDocument']),
             'voyages' => Voyage::where('vessel_id', $vessel->id)
                 ->orWhereHas('relationships', fn ($q) => $q->where('tugboat_id', $vessel->id)->orWhere('barge_id', $vessel->id))
                 ->latest()->limit(10)->get()->map(fn ($v) => [
@@ -286,6 +286,8 @@ class FleetController extends Controller
 
     public function mapDocument($doc): array
     {
+        $meta = app(\App\Services\DocumentPreviewService::class)->metadata($doc);
+
         return [
             'id' => $doc->id,
             'document_name' => $doc->document_name,
@@ -294,9 +296,13 @@ class FleetController extends Controller
             'group_code' => $doc->category?->group_code,
             'document_number' => $doc->document_number,
             'requirement_code' => $doc->requirement_code,
+            'owner_name' => $doc->ownerName(),
+            'source_type' => $doc->source_type,
             'has_expiry' => $doc->has_expiry,
             'expiry_date' => $doc->expiry_date?->toDateString(),
             'verification_status' => $doc->verification_status,
+            'issue_date' => $doc->issue_date?->toDateString(),
+            ...$meta,
             'created_at' => $doc->created_at?->toDateTimeString(),
             'updated_at' => $doc->updated_at?->toDateTimeString(),
         ];

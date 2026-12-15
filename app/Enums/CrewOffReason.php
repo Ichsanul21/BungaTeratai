@@ -3,7 +3,7 @@
 namespace App\Enums;
 
 /**
- * Alasan sign-off — 11 alasan dari tabel gAJI klien (CREWING):
+ * Alasan sign-off - 11 alasan dari tabel gAJI klien (CREWING):
  * Permohonan Sendiri, Selesai Kontrak, Cuti, Rekomendasi Nakhoda/Management,
  * Dimutasikan ke kapal lain, Sakit/Kecelakaan Kerja, Indisipliner,
  * Diduga Melakukan Tindakan Pidana, Promosi, Incompetency/Poor Attitude,

@@ -5,7 +5,7 @@
     <table style="width:100%; font-size:10.5pt; margin-bottom:6px;">
         <tr>
             <td style="width:52%">
-                No : <b>{{ $sijil->no_surat ?? '—' }}</b><br>
+                No : <b>{{ $sijil->no_surat ?? '-' }}</b><br>
                 Lampiran :<br>
                 Perihal : <b>Permohonan Sijil {{ strtoupper($sijil->kind) }}</b>
             </td>

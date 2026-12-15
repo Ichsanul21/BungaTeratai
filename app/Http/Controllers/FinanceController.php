@@ -8,6 +8,8 @@ use App\Models\Account;
 use App\Models\Asset;
 use App\Models\Bill;
 use App\Models\BillPayment;
+use App\Models\Budget;
+use App\Models\BudgetLine;
 use App\Models\CashAccount;
 use App\Models\CashTransaction;
 use App\Models\Customer;
@@ -17,6 +19,8 @@ use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Payment;
 use App\Models\PaymentSchedule;
+use App\Models\PeriodClosure;
+use App\Models\PayrollEntry;
 use App\Models\PayrollPeriod;
 use App\Models\Supplier;
 use App\Models\WithholdingTax;
@@ -55,7 +59,9 @@ class FinanceController extends Controller
             'pl' => $this->plProps(),
             'pajak' => $this->pajakProps($request->string('period')->toString() ?: now()->format('Y-m')),
             'po' => $this->poProps(),
-            'payroll' => $this->payrollProps(),
+            'payroll' => $this->payrollProps($request),
+            'rab' => $this->rabProps($request),
+            'tutup_buku' => $this->closingProps(),
             default => $this->invoiceProps(),
         };
 
@@ -185,8 +191,22 @@ class FinanceController extends Controller
                 'due_date' => $i->due_date,
                 'status' => $i->status,
                 'subtotal' => $i->subtotal,
+                'jasa_total' => $i->jasa_total,
+                'material_total' => $i->material_total,
+                'dpp' => $i->dpp,
+                'ppn_rate' => $i->ppn_rate,
                 'ppn_amount' => $i->ppn_amount,
+                'pph_rate' => $i->pph_rate,
                 'pph23_amount' => $i->pph23_amount,
+                'dp_applied' => $i->dp_applied,
+                'retention_pct' => $i->retention_pct,
+                'retention_amount' => $i->retention_amount,
+                'nsfp' => $i->nsfp,
+                'tax_invoice_no' => $i->tax_invoice_no,
+                'tax_invoice_date' => $i->tax_invoice_date?->toDateString(),
+                'paid_at' => $i->paid_at?->toDateString(),
+                'paid_method' => $i->paid_method,
+                'paid_ref' => $i->paid_ref,
                 'total' => $i->total,
                 'paid_amount' => $i->paid_amount,
             ]),
@@ -478,9 +498,76 @@ class FinanceController extends Controller
         ];
     }
 
-    private function payrollProps(): array
+    private function payrollProps(Request $request): array
     {
+        $monthInput = $request->string('month')->toString();
+        $month = preg_match('/^\d{4}-\d{2}$/', $monthInput) ? $monthInput : now()->format('Y-m');
+        $period = PayrollPeriod::where('year_month', $month)->first();
+        $peopleMap = app(PayrollService::class)->activePeople()->keyBy(fn ($p) => $p['type'].':'.$p['id']);
+
+        $entries = $period
+            ? PayrollEntry::where('period_id', $period->id)
+                ->whereIn('status', ['Disetujui', 'Dibayar', 'posted'])
+                ->orderByRaw("CASE WHEN status = 'Disetujui' THEN 0 ELSE 1 END")
+                ->orderBy('person_name')->get()
+                ->map(function (PayrollEntry $e) use ($peopleMap) {
+                    $person = $peopleMap->get($e->person_type.':'.($e->person_type === 'abk' ? $e->crew_id : $e->employee_id));
+                    $status = $e->status === 'posted' ? 'Dibayar' : $e->status;
+
+                    return [
+                        'id' => $e->id,
+                        'type' => $e->type ?? 'Gaji',
+                        'person_name' => $e->person_name,
+                        'person_type' => $e->person_type,
+                        'category' => $e->person_type === 'abk' ? 'ABK / Awak Kapal' : 'Karyawan Kantor',
+                        'employment_type' => $person['employment_type'] ?? ($e->person_type === 'abk' ? 'PKWT' : 'PKWTT'),
+                        'wage_type' => $e->wage_type ?? 'Bulanan',
+                        'gaji_pokok' => (float) $e->gaji_pokok,
+                        'tunjangan' => (float) $e->tunjangan,
+                        'overtime_pay' => (float) ($e->overtime_pay ?? $e->borongan_insentif),
+                        'kasbon_pot' => (float) $e->kasbon_pot,
+                        'deductions_manual' => (float) $e->deductions_manual,
+                        'unpaid_pot' => (float) $e->unpaid_pot,
+                        'potongan_lain' => (float) $e->potongan_lain,
+                        'bpjs' => (float) $e->bpjs,
+                        'bpjs_kes_kar' => (float) $e->bpjs_kes_kar,
+                        'bpjs_kes_per' => (float) $e->bpjs_kes_per,
+                        'bpjs_tk_kar' => (float) $e->bpjs_tk_kar,
+                        'bpjs_tk_per' => (float) $e->bpjs_tk_per,
+                        'pph21' => (float) $e->pph21,
+                        'bruto' => (float) $e->bruto,
+                        'total' => (float) $e->total,
+                        'net' => (float) $e->total,
+                        'status' => $status,
+                        'raw_status' => $e->status,
+                        'paid_at' => $e->paid_at?->toDateString(),
+                        'paid_method' => $e->paid_method,
+                        'paid_ref' => $e->paid_ref,
+                        'journal_entry_id' => $e->journal_entry_id,
+                    ];
+                })->values()
+            : collect();
+
+        $readyToPay = $entries->where('raw_status', 'Disetujui');
+        $paid = $entries->whereIn('raw_status', ['Dibayar', 'posted']);
+
         return [
+            'payrollMonth' => $month,
+            'payrollPeriod' => $period ? [
+                'id' => $period->id,
+                'year_month' => $period->year_month,
+                'status' => $period->status,
+                'posted_at' => $period->posted_at?->toDateTimeString(),
+            ] : null,
+            'payrollEntries' => $entries,
+            'payrollSummary' => [
+                'ready_amount' => (float) $readyToPay->sum('total'),
+                'ready_count' => $readyToPay->count(),
+                'paid_amount' => (float) $paid->sum('total'),
+                'paid_count' => $paid->count(),
+                'pph21' => (float) $entries->sum('pph21'),
+                'bpjs_company' => (float) $entries->sum(fn ($e) => $e['bpjs_kes_per'] + $e['bpjs_tk_per']),
+            ],
             'payrollPeriods' => PayrollPeriod::withCount('entries')->orderByDesc('year_month')->limit(24)->get()
                 ->map(fn ($p) => [
                     'id' => $p->id,
@@ -488,13 +575,362 @@ class FinanceController extends Controller
                     'status' => $p->status,
                     'entries_count' => $p->entries_count,
                     'total' => (float) $p->entries()->sum('total'),
+                    'bruto' => (float) $p->entries()->sum('bruto'),
                     'pph21' => (float) $p->entries()->sum('pph21'),
-                    'entries' => $p->status === 'draft' ? $p->entries()->limit(60)->get()->map(fn ($e) => ['id' => $e->id, 'person_name' => $e->person_name, 'person_type' => $e->person_type, 'gaji_pokok' => $e->gaji_pokok, 'tunjangan' => $e->tunjangan, 'borongan_insentif' => $e->borongan_insentif, 'potongan_lain' => $e->potongan_lain, 'bpjs' => $e->bpjs, 'pph21' => $e->pph21, 'total' => $e->total]) : [],
+                    'bpjs' => (float) $p->entries()->sum('bpjs'),
+                    'posted_at' => $p->posted_at?->toDateTimeString(),
                 ]),
         ];
     }
 
+    private function rabProps(Request $request): array
+    {
+        $periodInput = $request->string('period')->toString();
+        $period = preg_match('/^\d{4}-\d{2}$/', $periodInput) ? $periodInput : now()->format('Y-m');
+        $start = \Carbon\Carbon::parse($period.'-01')->startOfMonth()->toDateString();
+        $end = \Carbon\Carbon::parse($period.'-01')->endOfMonth()->toDateString();
+
+        $budgets = Budget::with(['lines.account'])->where('period', $period)->orderBy('name')->get();
+        $accountIds = $budgets->flatMap(fn ($b) => $b->lines->pluck('account_id'))->unique()->values();
+
+        $realByAccount = $accountIds->isEmpty()
+            ? collect()
+            : JournalLine::whereIn('account_id', $accountIds)
+                ->whereHas('entry', fn ($e) => $e->whereDate('entry_date', '>=', $start)->whereDate('entry_date', '<=', $end))
+                ->selectRaw('account_id, SUM(debit) as total')
+                ->groupBy('account_id')->pluck('total', 'account_id');
+
+        return [
+            'rabPeriod' => $period,
+            'rabAccounts' => Account::where('type', 'expense')->orderBy('code')->get(['id', 'code', 'name']),
+            'rabBudgets' => $budgets->map(function (Budget $b) use ($realByAccount) {
+                $lines = $b->lines->map(function (BudgetLine $l) use ($realByAccount) {
+                    $real = (float) ($realByAccount[$l->account_id] ?? 0);
+
+                    return [
+                        'id' => $l->id,
+                        'account_id' => $l->account_id,
+                        'account_code' => $l->account?->code,
+                        'account_name' => $l->account?->name,
+                        'description' => $l->description,
+                        'amount' => (float) $l->amount,
+                        'real' => $real,
+                        'remain' => (float) $l->amount - $real,
+                    ];
+                })->values();
+
+                $total = (float) $lines->sum('amount');
+                // Hindari double count akun yang sama di beberapa baris.
+                $real = (float) $lines->unique('account_id')->sum('real');
+
+                return [
+                    'id' => $b->id,
+                    'name' => $b->name,
+                    'period' => $b->period,
+                    'notes' => $b->notes,
+                    'total' => $total,
+                    'real' => $real,
+                    'remain' => $total - $real,
+                    'lines' => $lines,
+                ];
+            }),
+        ];
+    }
+
+    private function closingProps(): array
+    {
+        return [
+            'periodClosures' => PeriodClosure::orderByDesc('period')->orderByDesc('id')->limit(24)->get()->map(fn (PeriodClosure $c) => [
+                'id' => $c->id,
+                'period' => $c->period,
+                'type' => $c->type,
+                'status' => $c->status,
+                'closed_at' => $c->closed_at?->toDateTimeString(),
+                'closed_by' => $c->closed_by ? \App\Models\User::find($c->closed_by)?->name : null,
+                'reopened_at' => $c->reopened_at?->toDateTimeString(),
+                'snapshot' => $c->snapshot,
+            ]),
+            'closedPeriods' => PeriodClosure::where('status', 'closed')->get(['period', 'type']),
+        ];
+    }
+
     // ======================= ACTIONS =======================
+
+    public function storeBudget(Request $request)
+    {
+        Gate::authorize('finance.manage');
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:160'],
+            'period' => ['required', 'date_format:Y-m'],
+            'notes' => ['nullable', 'string', 'max:500'],
+            'lines' => ['required', 'array', 'min:1'],
+            'lines.*.account_id' => ['required', 'exists:accounts,id'],
+            'lines.*.description' => ['nullable', 'string', 'max:160'],
+            'lines.*.amount' => ['required', 'numeric', 'min:1'],
+        ]);
+
+        $accountIds = collect($data['lines'])->pluck('account_id')->map(fn ($id) => (int) $id);
+        if ($accountIds->duplicates()->isNotEmpty()) {
+            return back()->with('error', 'Akun yang sama tidak boleh dianggarkan dua kali dalam satu RAB.');
+        }
+        $already = BudgetLine::whereHas('budget', fn ($q) => $q->where('period', $data['period']))
+            ->whereIn('account_id', $accountIds)->with('account')->first();
+        if ($already) {
+            return back()->with('error', 'Akun '.($already->account?->code ?? '').' sudah dianggarkan untuk periode '.$data['period'].'.');
+        }
+
+        $budget = DB::transaction(function () use ($data) {
+            $budget = Budget::create([
+                'name' => $data['name'],
+                'period' => $data['period'],
+                'notes' => $data['notes'] ?? null,
+                'created_by' => auth()->id(),
+            ]);
+            foreach ($data['lines'] as $line) {
+                BudgetLine::create([
+                    'budget_id' => $budget->id,
+                    'account_id' => $line['account_id'],
+                    'description' => $line['description'] ?? null,
+                    'amount' => $line['amount'],
+                ]);
+            }
+
+            return $budget;
+        });
+        AuditService::log('created', 'budget', $budget->id, null, $data, "RAB {$budget->name} periode {$budget->period} ditambahkan");
+
+        return back()->with('success', "RAB {$budget->name} ({$budget->period}) tersimpan.");
+    }
+
+    public function updateBudget(Request $request, Budget $budget)
+    {
+        Gate::authorize('finance.manage');
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:160'],
+            'period' => ['required', 'date_format:Y-m'],
+            'notes' => ['nullable', 'string', 'max:500'],
+            'lines' => ['required', 'array', 'min:1'],
+            'lines.*.account_id' => ['required', 'exists:accounts,id'],
+            'lines.*.description' => ['nullable', 'string', 'max:160'],
+            'lines.*.amount' => ['required', 'numeric', 'min:1'],
+        ]);
+        $accountIds = collect($data['lines'])->pluck('account_id')->map(fn ($id) => (int) $id);
+        if ($accountIds->duplicates()->isNotEmpty()) {
+            return back()->with('error', 'Akun yang sama tidak boleh dianggarkan dua kali dalam satu RAB.');
+        }
+        $already = BudgetLine::whereHas('budget', fn ($q) => $q->where('period', $data['period'])->where('id', '!=', $budget->id))
+            ->whereIn('account_id', $accountIds)->with('account')->first();
+        if ($already) {
+            return back()->with('error', 'Akun '.($already->account?->code ?? '').' sudah dianggarkan untuk periode '.$data['period'].'.');
+        }
+
+        $before = $budget->load('lines')->toArray();
+        DB::transaction(function () use ($budget, $data) {
+            $budget->update([
+                'name' => $data['name'],
+                'period' => $data['period'],
+                'notes' => $data['notes'] ?? null,
+            ]);
+            $budget->lines()->delete();
+            foreach ($data['lines'] as $line) {
+                BudgetLine::create([
+                    'budget_id' => $budget->id,
+                    'account_id' => $line['account_id'],
+                    'description' => $line['description'] ?? null,
+                    'amount' => $line['amount'],
+                ]);
+            }
+        });
+        AuditService::log('updated', 'budget', $budget->id, $before, $data, "RAB {$budget->name} diperbarui");
+
+        return back()->with('success', "RAB {$budget->name} diperbarui.");
+    }
+
+    public function deleteBudget(Budget $budget)
+    {
+        Gate::authorize('finance.manage');
+        $before = $budget->load('lines')->toArray();
+        $budget->delete();
+        AuditService::log('deleted', 'budget', $budget->id, $before, null, "RAB {$budget->name} dihapus");
+
+        return back()->with('success', "RAB {$budget->name} dihapus.");
+    }
+
+    public function closePeriod(Request $request)
+    {
+        Gate::authorize('finance.manage');
+        $data = $request->validate([
+            'period' => ['required', 'date_format:Y-m'],
+            'type' => ['nullable', 'in:month,year'],
+        ]);
+        $type = $data['type'] ?? 'month';
+        $period = $data['period'];
+        $year = substr($period, 0, 4);
+
+        $locked = PeriodClosure::where('status', 'closed')->get()->contains(function ($c) use ($period, $year, $type) {
+            if ($c->type === 'year') {
+                return str_starts_with($c->period, $year);
+            }
+
+            return $type === 'year' ? str_starts_with($c->period, $year) : $c->period === $period;
+        });
+        if ($locked) {
+            return back()->with('error', 'Periode '.($type === 'year' ? $year : $period).' sudah ditutup.');
+        }
+
+        if ($type === 'year') {
+            $start = "{$year}-01-01";
+            $end = "{$year}-12-31";
+            $closurePeriod = "{$year}-12";
+        } else {
+            $start = \Carbon\Carbon::parse($period.'-01')->startOfMonth()->toDateString();
+            $end = \Carbon\Carbon::parse($period.'-01')->endOfMonth()->toDateString();
+            $closurePeriod = $period;
+        }
+
+        $lr = $this->lrProps($start, $end);
+        $cashAccounts = CashAccount::with('account')->get();
+        $journalEntries = JournalEntry::whereDate('entry_date', '>=', $start)->whereDate('entry_date', '<=', $end)->get();
+        $journalDebit = (float) JournalLine::whereIn('entry_id', $journalEntries->pluck('id'))->sum('debit');
+
+        $snapshot = [
+            'start' => $start,
+            'end' => $end,
+            'labaRugi' => [
+                'pendapatan' => (float) $lr['pendapatan'],
+                'beban' => (float) $lr['beban'],
+                'labaPeriode' => (float) ($lr['pendapatan'] - $lr['beban']),
+            ],
+            'kasBank' => [
+                'total' => (float) $cashAccounts->sum('balance'),
+                'accounts' => $cashAccounts->map(fn ($c) => [
+                    'name' => $c->name,
+                    'type' => $c->type,
+                    'account_code' => $c->account?->code,
+                    'balance' => (float) $c->balance,
+                ])->values()->all(),
+            ],
+            'piutang' => (float) Invoice::whereIn('status', ['unpaid', 'partial'])->selectRaw('COALESCE(SUM(total - paid_amount),0) as s')->value('s'),
+            'hutang' => (float) Bill::whereIn('status', ['unpaid', 'partial'])->selectRaw('COALESCE(SUM(total - paid_amount),0) as s')->value('s'),
+            'jurnal' => [
+                'count' => $journalEntries->count(),
+                'debit' => $journalDebit,
+            ],
+            'neraca' => (function () use ($end) {
+                $totals = ['asset' => 0.0, 'liability' => 0.0, 'equity' => 0.0];
+                foreach (['asset', 'liability', 'equity'] as $type) {
+                    foreach (Account::where('type', $type)->get() as $acc) {
+                        $totals[$type] += $this->journal->accountBalance($acc->id, $end);
+                    }
+                }
+
+                return $totals;
+            })(),
+        ];
+
+        $closure = PeriodClosure::create([
+            'period' => $closurePeriod,
+            'type' => $type,
+            'status' => 'closed',
+            'snapshot' => $snapshot,
+            'closed_at' => now(),
+            'closed_by' => auth()->id(),
+        ]);
+        AuditService::log('closed', 'period_closure', $closure->id, null, ['period' => $period, 'type' => $type], "Tutup buku {$type} {$period}");
+
+        return back()->with('success', ($type === 'year' ? "Tahun {$year}" : "Periode {$period}").' ditutup. Jurnal pada periode terkunci.');
+    }
+
+    public function reopenPeriod(PeriodClosure $closure)
+    {
+        Gate::authorize('finance.manage');
+        if ($closure->status !== 'closed') {
+            return back()->with('error', 'Periode sudah dibuka kembali.');
+        }
+        $closure->update([
+            'status' => 'reopened',
+            'reopened_at' => now(),
+            'reopened_by' => auth()->id(),
+        ]);
+        AuditService::log('reopened', 'period_closure', $closure->id, ['status' => 'closed'], ['status' => 'reopened'], "Buka kunci periode {$closure->period}");
+
+        return back()->with('success', "Kunci periode {$closure->period} dibuka kembali.");
+    }
+
+    public function exportEfaktur(Request $request)
+    {
+        Gate::authorize('menu.finance');
+        $period = $request->string('period')->toString() ?: now()->format('Y-m');
+        if (! preg_match('/^\d{4}-\d{2}$/', $period)) {
+            $period = now()->format('Y-m');
+        }
+        $invoices = Invoice::with('customer')->whereMonth('issue_date', substr($period, 5, 2))
+            ->whereYear('issue_date', substr($period, 0, 4))->orderBy('issue_date')->get();
+        $filename = "e-Faktur_{$period}.csv";
+
+        return response()->streamDownload(function () use ($invoices) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['NSFP', 'No. Faktur', 'Tanggal', 'Client', 'DPP', 'PPN', 'Status']);
+            foreach ($invoices as $inv) {
+                $dpp = round((float) $inv->subtotal * 11 / 12);
+                fputcsv($out, [
+                    $inv->nsfp ?? '',
+                    $inv->tax_invoice_no ?? '',
+                    $inv->issue_date?->toDateString(),
+                    $inv->customer?->name,
+                    $dpp,
+                    (float) $inv->ppn_amount,
+                    $inv->status,
+                ]);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * Perhitungan invoice mengikuti Galangan SB (sb.js):
+     * DPP = total x 11/12, PPN = DPP x tarif (12% => efektif 11% total),
+     * PPh atas jasa saja, retensi % dari total, DP yang sudah dipakai mengurangi grand total.
+     *
+     * @return array<string, float>
+     */
+    private function invoiceMath(array $items, bool $pph23, ?float $pphRate, float $dpApplied = 0, float $retentionPct = 0, float $ppnRate = 12): array
+    {
+        $jasaTotal = 0.0;
+        $materialTotal = 0.0;
+        foreach ($items as $item) {
+            $amount = (float) $item['qty'] * (float) $item['price'];
+            if (($item['kind'] ?? 'jasa') === 'material') {
+                $materialTotal += $amount;
+            } else {
+                $jasaTotal += $amount;
+            }
+        }
+        $subtotal = $jasaTotal + $materialTotal;
+        $dpp = round($subtotal * 11 / 12, 2);
+        $ppn = round($dpp * $ppnRate / 100, 2);
+        $rate = $pphRate !== null ? $pphRate : ($pph23 ? 0.02 : 0.0);
+        $pph = round($jasaTotal * $rate, 2);
+        $retentionAmount = round($subtotal * $retentionPct / 100, 2);
+        $dpApplied = max(0, $dpApplied);
+        $grandTotal = $subtotal + $ppn - $pph - $dpApplied - $retentionAmount;
+
+        return [
+            'jasa_total' => $jasaTotal,
+            'material_total' => $materialTotal,
+            'subtotal' => $subtotal,
+            'dpp' => $dpp,
+            'ppn_rate' => $ppnRate,
+            'ppn_amount' => $ppn,
+            'pph_rate' => $rate,
+            'pph_rate_percent' => round($rate * 100, 3),
+            'pph23_amount' => $pph,
+            'retention_amount' => $retentionAmount,
+            'dp_applied' => $dpApplied,
+            'total' => $grandTotal,
+        ];
+    }
 
     public function storeInvoice(Request $request)
     {
@@ -510,21 +946,29 @@ class FinanceController extends Controller
             'pph_rate' => ['nullable', 'numeric', 'min:0', 'max:0.2'], // 0.012 utk charter
             'invoice_kind' => ['nullable', 'in:umum,dp,pelunasan,dp100'],
             'fp_number' => ['nullable', 'string', 'max:60'],
+            'nsfp' => ['nullable', 'string', 'max:60'],
+            'tax_invoice_no' => ['nullable', 'string', 'max:60'],
+            'tax_invoice_date' => ['nullable', 'date'],
+            'ppn_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'dp_applied' => ['nullable', 'numeric', 'min:0'],
+            'retention_pct' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.description' => ['required', 'string', 'max:200'],
             'items.*.qty' => ['required', 'numeric', 'min:0.01'],
             'items.*.price' => ['required', 'numeric', 'min:0'],
+            'items.*.kind' => ['nullable', 'in:jasa,material'],
         ]);
 
         $invoice = DB::transaction(function () use ($data) {
-            $subtotal = collect($data['items'])->sum(fn ($i) => $i['qty'] * $i['price']);
-            $ppn = round($subtotal * 0.11);
-            $pphRate = $data['pph_rate'] ?? null;
-            $pph23 = $pphRate !== null
-                ? round($subtotal * (float) $pphRate)
-                : ($data['pph23'] ? round($subtotal * 0.02) : 0.0);
-            $total = $subtotal + $ppn - $pph23;
+            $math = $this->invoiceMath(
+                $data['items'],
+                (bool) $data['pph23'],
+                isset($data['pph_rate']) ? (float) $data['pph_rate'] : null,
+                (float) ($data['dp_applied'] ?? 0),
+                (float) ($data['retention_pct'] ?? 0),
+                (float) ($data['ppn_rate'] ?? 12),
+            );
 
             $vesselId = $data['vessel_id'] ?? null;
             if (! $vesselId && ! empty($data['voyage_id'])) {
@@ -539,14 +983,23 @@ class FinanceController extends Controller
                 'issue_date' => $data['issue_date'],
                 'due_date' => $data['due_date'] ?? null,
                 'status' => InvoiceStatus::Unpaid->value,
-                'subtotal' => $subtotal,
-                'ppn_rate' => 11,
-                'ppn_amount' => $ppn,
-                'pph_rate' => $pphRate ?? 0.02,
-                'pph23_amount' => $pph23,
+                'subtotal' => $math['subtotal'],
+                'jasa_total' => $math['jasa_total'],
+                'material_total' => $math['material_total'],
+                'dpp' => $math['dpp'],
+                'ppn_rate' => $math['ppn_rate'],
+                'ppn_amount' => $math['ppn_amount'],
+                'pph_rate' => $math['pph_rate_percent'],
+                'pph23_amount' => $math['pph23_amount'],
+                'dp_applied' => $math['dp_applied'],
+                'retention_pct' => (float) ($data['retention_pct'] ?? 0),
+                'retention_amount' => $math['retention_amount'],
+                'nsfp' => $data['nsfp'] ?? null,
+                'tax_invoice_no' => $data['tax_invoice_no'] ?? null,
+                'tax_invoice_date' => $data['tax_invoice_date'] ?? null,
                 'invoice_kind' => $data['invoice_kind'] ?? 'umum',
                 'fp_number' => $data['fp_number'] ?? null,
-                'total' => $total,
+                'total' => $math['total'],
                 'notes' => $data['notes'] ?? null,
                 'created_by' => auth()->id(),
             ]);
@@ -557,17 +1010,19 @@ class FinanceController extends Controller
                     'description' => $item['description'],
                     'qty' => $item['qty'],
                     'price' => $item['price'],
+                    'kind' => $item['kind'] ?? 'jasa',
                     'amount' => $item['qty'] * $item['price'],
                 ]);
             }
 
-            // Jurnal: piutang = netto; pendapatan = subtotal; PPN = hutang pajak; PPh 23 ditahan customer
+            // Jurnal: piutang = netto; pendapatan = subtotal; PPN = hutang pajak; PPh 23 ditahan customer.
+            $grossAr = $math['total'] + $math['dp_applied'] + $math['retention_amount'];
             $this->journal->post(
                 [
-                    ['account' => '1100', 'debit' => $total],
-                    ...( $pph23 > 0 ? [['account' => '2101', 'debit' => $pph23]] : [] ),
-                    ['account' => '4300', 'credit' => $subtotal],
-                    ...( $ppn > 0 ? [['account' => '2101', 'credit' => $ppn]] : [] ),
+                    ['account' => '1100', 'debit' => $grossAr],
+                    ...( $math['pph23_amount'] > 0 ? [['account' => '2101', 'debit' => $math['pph23_amount']]] : [] ),
+                    ['account' => '4300', 'credit' => $math['subtotal']],
+                    ...( $math['ppn_amount'] > 0 ? [['account' => '2101', 'credit' => $math['ppn_amount']]] : [] ),
                 ],
                 "Invoice {$invoice->number}",
                 'invoice',
@@ -575,14 +1030,14 @@ class FinanceController extends Controller
                 $data['issue_date'],
             );
 
-            if ($pph23 > 0) {
+            if ($math['pph23_amount'] > 0) {
                 WithholdingTax::create([
                     'type' => 'pph23',
                     'period' => substr($data['issue_date'], 0, 7),
                     'date' => $data['issue_date'],
-                    'base_amount' => $subtotal,
-                    'rate' => $pphRate !== null ? round((float) $pphRate * 100, 3) : 2,
-                    'tax_amount' => $pph23,
+                    'base_amount' => $math['jasa_total'],
+                    'rate' => $math['pph_rate_percent'],
+                    'tax_amount' => $math['pph23_amount'],
                     'counterparty' => Customer::find($data['customer_id'])?->name,
                     'ref_type' => 'invoice',
                     'ref_id' => $invoice->id,
@@ -634,11 +1089,15 @@ class FinanceController extends Controller
             ]);
 
             $paid = (float) $invoice->paid_amount + $gross;
+            $isPaid = $paid >= (float) $invoice->total - 0.01;
             $invoice->update([
                 'paid_amount' => $paid,
-                'status' => $paid >= (float) $invoice->total - 0.01
-                    ? InvoiceStatus::Paid->value
-                    : InvoiceStatus::Partial->value,
+                'status' => $isPaid ? InvoiceStatus::Paid->value : InvoiceStatus::Partial->value,
+                ...($isPaid ? [
+                    'paid_at' => $data['date'],
+                    'paid_method' => $data['method'] ?? 'transfer',
+                    'paid_ref' => $data['reference'] ?? $data['cheque_number'] ?? null,
+                ] : []),
             ]);
 
             $cash = CashAccount::findOrFail($data['cash_account_id']);
@@ -931,7 +1390,7 @@ class FinanceController extends Controller
 
             $entry = $this->journal->post(
                 $lines,
-                'Kas/Bank — '.($data['category'] ?? 'lainnya').($fee > 0 ? " (Biaya bank Rp ".number_format($fee, 0, ',', '.').")" : ''),
+                'Kas/Bank - '.($data['category'] ?? 'lainnya').($fee > 0 ? " (Biaya bank Rp ".number_format($fee, 0, ',', '.').")" : ''),
                 'cash',
                 $t->id,
                 $data['date'],
@@ -969,10 +1428,13 @@ class FinanceController extends Controller
     public function generatePayroll(Request $request, PayrollPeriod $period)
     {
         Gate::authorize('finance.manage');
+        if ($period->status === 'posted') {
+            return back()->with('error', 'Periode payroll sudah diposting.');
+        }
+        $type = $request->input('type') === 'THR' ? 'THR' : 'Gaji';
+        $count = app(PayrollService::class)->generate($period, $type);
 
-        $count = app(PayrollService::class)->generate($period);
-
-        return back()->with('success', "{$count} entri payroll draft dibuat (termasuk perhitungan PPh 21).");
+        return back()->with('success', "{$count} slip payroll {$type} draft dibuat (termasuk perhitungan PPh 21).");
     }
 
     public function postPayroll(Request $request, PayrollPeriod $period)
@@ -1105,10 +1567,11 @@ class FinanceController extends Controller
         $ppn = (float) $invoice->ppn_amount;
         $pph23 = (float) $invoice->pph23_amount;
         $total = (float) $invoice->total;
+        $grossAr = $total + (float) ($invoice->dp_applied ?? 0) + (float) ($invoice->retention_amount ?? 0);
 
         $this->journal->post(
             [
-                ['account' => '1100', 'debit' => $total],
+                ['account' => '1100', 'debit' => $grossAr],
                 ...( $pph23 > 0 ? [['account' => '2101', 'debit' => $pph23]] : [] ),
                 ['account' => '4300', 'credit' => $subtotal],
                 ...( $ppn > 0 ? [['account' => '2101', 'credit' => $ppn]] : [] ),
@@ -1129,8 +1592,8 @@ class FinanceController extends Controller
                 'type' => 'pph23',
                 'period' => $invoice->issue_date?->format('Y-m') ?? now()->format('Y-m'),
                 'date' => $invoice->issue_date?->toDateString() ?? now()->toDateString(),
-                'base_amount' => $invoice->subtotal,
-                'rate' => 2,
+                'base_amount' => (float) ($invoice->jasa_total ?: $invoice->subtotal),
+                'rate' => (float) ($invoice->pph_rate ?: 2),
                 'tax_amount' => $invoice->pph23_amount,
                 'counterparty' => $invoice->customer?->name,
                 'ref_type' => 'invoice',
@@ -1160,14 +1623,14 @@ class FinanceController extends Controller
         }
     }
 
-    // ===== Edit / Hapus (Fase A — aturan Aman) =====
+    // ===== Edit / Hapus (Fase A - aturan Aman) =====
 
     public function updateInvoice(Request $request, Invoice $invoice)
     {
         Gate::authorize('finance.manage');
 
         if ((float) $invoice->paid_amount > 0) {
-            return back()->with('error', 'Invoice yang sudah menerima pembayaran tidak dapat diedit — hapus pembayarannya dulu atau buat invoice koreksi.');
+            return back()->with('error', 'Invoice yang sudah menerima pembayaran tidak dapat diedit - hapus pembayarannya dulu atau buat invoice koreksi.');
         }
 
         $data = $request->validate([
@@ -1176,30 +1639,55 @@ class FinanceController extends Controller
             'issue_date' => ['required', 'date'],
             'due_date' => ['nullable', 'date'],
             'pph23' => ['required', 'boolean'],
+            'pph_rate' => ['nullable', 'numeric', 'min:0', 'max:0.2'],
+            'ppn_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'dp_applied' => ['nullable', 'numeric', 'min:0'],
+            'retention_pct' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'nsfp' => ['nullable', 'string', 'max:60'],
+            'tax_invoice_no' => ['nullable', 'string', 'max:60'],
+            'tax_invoice_date' => ['nullable', 'date'],
+            'fp_number' => ['nullable', 'string', 'max:60'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.description' => ['required', 'string', 'max:200'],
             'items.*.qty' => ['required', 'numeric', 'min:0.01'],
             'items.*.price' => ['required', 'numeric', 'min:0'],
+            'items.*.kind' => ['nullable', 'in:jasa,material'],
         ]);
 
         $before = $invoice->only(['customer_id', 'subtotal', 'total', 'pph23_amount']);
 
         DB::transaction(function () use ($invoice, $data) {
-            $subtotal = collect($data['items'])->sum(fn ($i) => $i['qty'] * $i['price']);
-            $ppn = round($subtotal * 0.11);
-            $pph23 = $data['pph23'] ? round($subtotal * 0.02) : 0.0;
-            $total = $subtotal + $ppn - $pph23;
+            $math = $this->invoiceMath(
+                $data['items'],
+                (bool) $data['pph23'],
+                isset($data['pph_rate']) ? (float) $data['pph_rate'] : null,
+                (float) ($data['dp_applied'] ?? $invoice->dp_applied ?? 0),
+                (float) ($data['retention_pct'] ?? $invoice->retention_pct ?? 0),
+                (float) ($data['ppn_rate'] ?? $invoice->ppn_rate ?? 12),
+            );
 
             $invoice->update([
                 'customer_id' => $data['customer_id'],
                 'voyage_id' => $data['voyage_id'] ?? null,
                 'issue_date' => $data['issue_date'],
                 'due_date' => $data['due_date'] ?? null,
-                'subtotal' => $subtotal,
-                'ppn_amount' => $ppn,
-                'pph23_amount' => $pph23,
-                'total' => $total,
+                'subtotal' => $math['subtotal'],
+                'jasa_total' => $math['jasa_total'],
+                'material_total' => $math['material_total'],
+                'dpp' => $math['dpp'],
+                'ppn_rate' => $math['ppn_rate'],
+                'ppn_amount' => $math['ppn_amount'],
+                'pph_rate' => $math['pph_rate_percent'],
+                'pph23_amount' => $math['pph23_amount'],
+                'dp_applied' => $math['dp_applied'],
+                'retention_pct' => (float) ($data['retention_pct'] ?? $invoice->retention_pct ?? 0),
+                'retention_amount' => $math['retention_amount'],
+                'nsfp' => $data['nsfp'] ?? null,
+                'tax_invoice_no' => $data['tax_invoice_no'] ?? null,
+                'tax_invoice_date' => $data['tax_invoice_date'] ?? null,
+                'fp_number' => $data['fp_number'] ?? null,
+                'total' => $math['total'],
                 'notes' => $data['notes'] ?? null,
             ]);
 
@@ -1210,6 +1698,7 @@ class FinanceController extends Controller
                     'description' => $item['description'],
                     'qty' => $item['qty'],
                     'price' => $item['price'],
+                    'kind' => $item['kind'] ?? 'jasa',
                     'amount' => $item['qty'] * $item['price'],
                 ]);
             }
@@ -1267,7 +1756,7 @@ class FinanceController extends Controller
 
         AuditService::log('payment_reversed', 'invoice', $invoice->id, $before, null, "Pembayaran {$invoice->number} dibatalkan (jurnal & kas dibalikkan)");
 
-        return back()->with('success', "Pembayaran {$invoice->number} dibatalkan — kas & jurnal dibalikkan.");
+        return back()->with('success', "Pembayaran {$invoice->number} dibatalkan - kas & jurnal dibalikkan.");
     }
 
     public function updateBill(Request $request, Bill $bill)
@@ -1317,7 +1806,7 @@ class FinanceController extends Controller
                 'pph_withheld' => $pph,
                 'pph_type' => $data['pph_type'] ?? null,
                 'total' => $total,
-                'notes' => ($data['notes'] ?? null) ? $data['notes'].' — '.$desc : $desc,
+                'notes' => ($data['notes'] ?? null) ? $data['notes'].' - '.$desc : $desc,
             ]);
 
             $this->deleteJournalFor('bill', $bill->id);
@@ -1406,7 +1895,7 @@ class FinanceController extends Controller
 
         AuditService::log('payment_reversed', 'bill', $bill->id, $before, null, "Pembayaran bill {$bill->number} dibatalkan (reversal)");
 
-        return back()->with('success', "Pembayaran {$bill->number} dibatalkan — kas & jurnal dibalikkan.");
+        return back()->with('success', "Pembayaran {$bill->number} dibatalkan - kas & jurnal dibalikkan.");
     }
 
     public function updateCash(Request $request, CashTransaction $cash)
@@ -1463,7 +1952,7 @@ class FinanceController extends Controller
                         ['account' => $expenseCode, 'debit' => (float) $data['amount']],
                         ['account' => $this->cashCode($account), 'credit' => (float) $data['amount']],
                     ],
-                'Kas/Bank (diedit) — '.($data['category'] ?? 'lainnya'),
+                'Kas/Bank (diedit) - '.($data['category'] ?? 'lainnya'),
                 'cash',
                 $cash->id,
                 $data['date'],
@@ -1473,7 +1962,7 @@ class FinanceController extends Controller
 
         AuditService::log('cash_updated', 'cash_transaction', $cash->id, $before, $data, 'Transaksi kas manual diedit (saldo & jurnal disesuaikan)');
 
-        return back()->with('success', 'Transaksi kas diperbarui — saldo & jurnal disesuaikan.');
+        return back()->with('success', 'Transaksi kas diperbarui - saldo & jurnal disesuaikan.');
     }
 
     public function deleteCash(CashTransaction $cash)
@@ -1498,7 +1987,7 @@ class FinanceController extends Controller
 
         AuditService::log('cash_deleted', 'cash_transaction', $cash->id, $before, null, 'Transaksi kas manual dihapus (saldo & jurnal dibatalkan)');
 
-        return back()->with('success', 'Transaksi kas dihapus — saldo & jurnal dibatalkan.');
+        return back()->with('success', 'Transaksi kas dihapus - saldo & jurnal dibatalkan.');
     }
 
     public function updateJournal(Request $request, JournalEntry $entry)
@@ -1506,7 +1995,10 @@ class FinanceController extends Controller
         Gate::authorize('finance.manage');
 
         if ($entry->source_type !== 'manual') {
-            return back()->with('error', 'Jurnal otomatis sistem tidak dapat diedit langsung — ubah dokumen sumbernya (invoice/bill/payroll).');
+            return back()->with('error', 'Jurnal otomatis sistem tidak dapat diedit langsung - ubah dokumen sumbernya (invoice/bill/payroll).');
+        }
+        if (PeriodClosure::isLocked($entry->entry_date?->toDateString())) {
+            return back()->with('error', 'Periode jurnal sudah ditutup (tutup buku).');
         }
 
         $data = $request->validate([
@@ -1545,7 +2037,10 @@ class FinanceController extends Controller
         Gate::authorize('finance.manage');
 
         if ($entry->source_type !== 'manual') {
-            return back()->with('error', 'Hanya jurnal manual yang dapat dihapus — jurnal otomatis mengikuti dokumen sumbernya.');
+            return back()->with('error', 'Hanya jurnal manual yang dapat dihapus - jurnal otomatis mengikuti dokumen sumbernya.');
+        }
+        if (PeriodClosure::isLocked($entry->entry_date?->toDateString())) {
+            return back()->with('error', 'Periode jurnal sudah ditutup (tutup buku).');
         }
 
         $before = [
@@ -1613,7 +2108,7 @@ class FinanceController extends Controller
 
         $hasDepreciation = \App\Models\AssetDepreciation::where('asset_id', $asset->id)->exists();
         if ($hasDepreciation) {
-            return back()->with('error', 'Aset sudah memiliki jurnal penyusutan — tidak dapat dihapus. Ubah status menjadi "disposal".');
+            return back()->with('error', 'Aset sudah memiliki jurnal penyusutan - tidak dapat dihapus. Ubah status menjadi "disposal".');
         }
 
         AuditService::log('deleted', 'asset', $asset->id, $asset->toArray(), null, "Aset dihapus: {$asset->name}");
@@ -1658,7 +2153,7 @@ class FinanceController extends Controller
         Gate::authorize('finance.manage');
 
         if ($schedule->ref_type === 'bill' && $schedule->status === 'lunas') {
-            return back()->with('error', 'Jadwal dari bill yang lunas tidak dihapus — berhubungan dengan riwayat pembayaran.');
+            return back()->with('error', 'Jadwal dari bill yang lunas tidak dihapus - berhubungan dengan riwayat pembayaran.');
         }
 
         AuditService::log('deleted', 'payment_schedule', $schedule->id, $schedule->toArray(), null, 'Jadwal bayar dihapus');
@@ -1711,12 +2206,12 @@ class FinanceController extends Controller
 
         $used = JournalLine::where('account_id', $account->id)->exists();
         if ($used) {
-            return back()->with('error', 'Akun sudah dipakai dalam jurnal — tidak dapat dihapus.');
+            return back()->with('error', 'Akun sudah dipakai dalam jurnal - tidak dapat dihapus.');
         }
 
         $isCash = CashAccount::where('account_id', $account->id)->exists();
         if ($isCash) {
-            return back()->with('error', 'Akun terkait kas/bank aktif — tidak dapat dihapus.');
+            return back()->with('error', 'Akun terkait kas/bank aktif - tidak dapat dihapus.');
         }
 
         AuditService::log('deleted', 'account', $account->id, $account->toArray(), null, "Akun COA dihapus: {$account->code}");
@@ -1742,31 +2237,21 @@ class FinanceController extends Controller
             'bpjs' => ['nullable', 'numeric', 'min:0'],
         ]);
 
-        $gaji = (float) $data['gaji_pokok'];
-        $tunjangan = (float) ($data['tunjangan'] ?? 0);
-        $borongan = (float) ($data['borongan_insentif'] ?? 0);
-        $potongan = (float) ($data['potongan_lain'] ?? 0);
-        $bpjs = (float) ($data['bpjs'] ?? 0);
-
-        $bruto = $gaji + $tunjangan + $borongan;
-        $pph = app(PayrollService::class)->pph21($bruto, $bpjs);
-        $total = $bruto - $potongan - $bpjs - $pph;
-
         $before = $entry->only(['gaji_pokok', 'tunjangan', 'borongan_insentif', 'potongan_lain', 'bpjs', 'pph21', 'total']);
 
-        $entry->update([
-            'gaji_pokok' => $gaji,
-            'tunjangan' => $tunjangan,
-            'borongan_insentif' => $borongan,
-            'potongan_lain' => $potongan,
-            'bpjs' => $bpjs,
-            'pph21' => $pph,
-            'total' => $total,
+        $service = app(PayrollService::class);
+        $entry = $service->recalculate($entry, [
+            'gaji_pokok' => (float) $data['gaji_pokok'],
+            'allowances_json' => (float) ($data['tunjangan'] ?? 0) > 0
+                ? [['label' => 'Tunjangan', 'amount' => (float) $data['tunjangan']]]
+                : [],
+            'borongan_insentif' => (float) ($data['borongan_insentif'] ?? 0),
+            'deductions_manual' => (float) ($data['potongan_lain'] ?? 0),
         ]);
 
         AuditService::log('updated', 'payroll_entry', $entry->id, $before, $data, "Entri payroll diperbarui: {$entry->person_name} (PPh21 dihitung ulang)");
 
-        return back()->with('success', "Entri {$entry->person_name} diperbarui — PPh 21 dihitung ulang: ".number_format($pph, 0, ',', '.'));
+        return back()->with('success', "Entri {$entry->person_name} diperbarui - PPh 21 dihitung ulang: ".number_format((float) $entry->pph21, 0, ',', '.'));
     }
 
     public function deletePayrollEntry(\App\Models\PayrollEntry $entry)
@@ -1839,21 +2324,17 @@ class FinanceController extends Controller
             return $po;
         });
 
-        // Dokumen PO masuk arsip terpadu (milik kapal jika unit terisi)
-        $doc = \App\Models\Document::create([
-            'document_name' => "Purchase Order {$po->po_number}",
+        // Dokumen PO masuk arsip terpadu (milik kapal jika unit terisi, tanpa duplikasi)
+        $archive = app(\App\Services\DocumentArchiveService::class);
+        $doc = $archive->createIssuedPlaceholder('PO', "Purchase Order {$po->po_number}", [
             'category_id' => \App\Models\DocumentCategory::where('group_code', 'A')->value('id'),
             'document_number' => $po->po_number,
-            'owner_type' => $po->vessel_id ? 'vessel' : 'company',
             'owner_id' => $po->vessel_id,
-            'source_type' => 'terbitan',
-            'template_id' => \App\Models\DocumentTemplate::where('code', 'PO')->value('id'),
             'period' => substr($po->order_date?->toDateString() ?? now()->toDateString(), 0, 7),
             'issue_date' => $po->order_date?->toDateString() ?? now()->toDateString(),
-            'has_expiry' => false,
-            'verification_status' => 'verified',
             'uploaded_by' => auth()->id(),
         ]);
+        $archive->link($doc, 'po', $po->id);
 
         AuditService::log('created', 'purchase_order', $po->id, null, $data, "PO baru {$po->po_number}");
 
@@ -1920,28 +2401,34 @@ class FinanceController extends Controller
                 }
             }
 
-            // Arsipkan dokumen bukti tanda terima terpadu
-            $doc = \App\Models\Document::create([
-                'document_name' => "Tanda Terima Barang - PO {$po->po_number}",
-                'category_id' => \App\Models\DocumentCategory::where('code', 'F2')->value('id') ?? \App\Models\DocumentCategory::where('group_code', 'F')->value('id') ?? 1,
-                'document_number' => $receiptNumber,
-                'owner_type' => $po->vessel_id ? 'vessel' : 'company',
-                'owner_id' => $po->vessel_id,
-                'source_type' => 'terbitan',
-                'period' => substr($receiptDate, 0, 7),
-                'issue_date' => $receiptDate,
-                'has_expiry' => false,
-                'verification_status' => 'verified',
-                'uploaded_by' => auth()->id(),
-                'responsible_person' => $receivedBy,
-                'notes' => $receiptNotes,
-            ]);
+            // Arsipkan dokumen bukti tanda terima terpadu (tanpa duplikasi bila diproses ulang)
+            $archive = app(\App\Services\DocumentArchiveService::class);
+            $receiptName = "Tanda Terima Barang - PO {$po->po_number}";
+            $doc = \App\Models\Document::where('source_type', 'terbitan')
+                ->where('document_number', $receiptNumber)
+                ->where('document_name', $receiptName)
+                ->first();
 
-            \App\Models\DocumentLink::firstOrCreate([
-                'document_id' => $doc->id,
-                'linkable_type' => 'po',
-                'linkable_id' => $po->id,
-            ]);
+            if (! $doc) {
+                $doc = \App\Models\Document::create([
+                    'document_name' => $receiptName,
+                    'category_id' => \App\Models\DocumentCategory::where('code', 'F2')->value('id') ?? \App\Models\DocumentCategory::where('group_code', 'F')->value('id') ?? 1,
+                    'document_number' => $receiptNumber,
+                    'owner_type' => $po->vessel_id ? 'vessel' : 'company',
+                    'owner_id' => $po->vessel_id,
+                    'source_type' => 'terbitan',
+                    'archive_number' => $archive->nextArchiveNumber('TERIMA'),
+                    'period' => substr($receiptDate, 0, 7),
+                    'issue_date' => $receiptDate,
+                    'has_expiry' => false,
+                    'verification_status' => 'verified',
+                    'uploaded_by' => auth()->id(),
+                    'responsible_person' => $receivedBy,
+                    'notes' => $receiptNotes,
+                ]);
+            }
+
+            $archive->link($doc, 'po', $po->id);
 
             $po->update([
                 'status' => 'diambil',
@@ -1990,7 +2477,7 @@ class FinanceController extends Controller
             'ppn_amount' => $ppn,
             'total' => $total,
             'po_id' => $po->id,
-            'notes' => "Bill dari PO {$po->po_number} — {$desc}",
+            'notes' => "Bill dari PO {$po->po_number} - {$desc}",
         ]);
 
         $this->journal->post(
@@ -2026,7 +2513,7 @@ class FinanceController extends Controller
         Gate::authorize('finance.manage');
 
         if ($po->bills()->exists()) {
-            return back()->with('error', 'PO memiliki bill — hapus billnya dulu.');
+            return back()->with('error', 'PO memiliki bill - hapus billnya dulu.');
         }
 
         AuditService::log('deleted', 'purchase_order', $po->id, $po->only(['po_number', 'status', 'subtotal']), null, "PO dihapus: {$po->po_number}");

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Hours of Rest (Jam Istirahat Awak) — MLC 2006 / SOLAS XI/1.
+     * Hours of Rest (Jam Istirahat Awak) - MLC 2006 / SOLAS XI/1.
      * Dicatat onboard (offline-friendly), disinkronkan ke kantor, dasar
      * inspeksi PSC & bukti kepatuhan WLR (Work / Length of Rest).
      */

@@ -1,4 +1,4 @@
-import { NAV_ITEMS, visibleNavItems, type NavItem } from '@/Constants/navigation';
+import { NAV_ITEMS, visibleNavGroups, visibleNavItems, type NavItem } from '@/Constants/navigation';
 import { Link, usePage } from '@inertiajs/react';
 import { ConfigProvider, Drawer, Menu, Popover } from 'antd';
 import { Bell, BellRing, CalendarClock, ChevronLeft, ClipboardCheck, Info, X } from 'lucide-react';
@@ -73,7 +73,23 @@ export default function Sidebar({
         } catch {}
     }, []);
 
-    const menuItems = useMemo(() => toAntdItems(items), [items]);
+    const menuItems = useMemo(() => {
+        const groups = visibleNavGroups(roles);
+        if (groups.length === 0) {
+            return toAntdItems(items);
+        }
+
+        return groups.map((group) => ({
+            type: 'group' as const,
+            key: `group-${group.key}`,
+            label: (
+                <span className="bt-group-title">
+                    <span>{group.label}</span>
+                </span>
+            ),
+            children: toAntdItems(group.items),
+        }));
+    }, [items, roles]);
 
     const selectedKeys = useMemo(() => {
         const match = items.find(
@@ -222,6 +238,48 @@ export default function Sidebar({
                     justify-content: center !important;
                 }
                 .bt-rail.ant-menu-inline-collapsed .ant-menu-item-icon { margin-inline-end: 0 !important; }
+                .bt-rail .ant-menu-item-group-title {
+                    height: auto !important;
+                    padding: 14px 20px 6px !important;
+                    margin-top: 8px;
+                    border-top: 1px solid #EEF1F5;
+                    line-height: 1.2 !important;
+                }
+                .bt-rail .ant-menu-item-group:first-child .ant-menu-item-group-title {
+                    margin-top: 0;
+                    padding-top: 4px !important;
+                    border-top: none;
+                }
+                .bt-group-title {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+                    font-size: 10px;
+                    font-weight: 700;
+                    letter-spacing: 0.16em;
+                    text-transform: uppercase;
+                    color: #8A94A6;
+                    white-space: nowrap;
+                }
+                .bt-group-title::after {
+                    content: '';
+                    height: 1px;
+                    flex: 1;
+                    background: #EEF1F5;
+                }
+                .bt-rail.ant-menu-inline-collapsed .ant-menu-item-group-title {
+                    padding: 6px 16px !important;
+                    margin-top: 6px;
+                    line-height: 0 !important;
+                }
+                .bt-rail.ant-menu-inline-collapsed .ant-menu-item-group:first-child .ant-menu-item-group-title {
+                    padding-top: 0 !important;
+                    margin-top: 0;
+                }
+                .bt-rail.ant-menu-inline-collapsed .bt-group-title {
+                    display: none;
+                }
                 @media (prefers-reduced-motion: reduce) { .bt-anim, .bt-anim * { animation: none !important; } }
             `}</style>
 

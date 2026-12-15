@@ -37,7 +37,7 @@ class Document extends Model
         return $this->belongsToMany(Voyage::class, 'document_voyage_links')->withTimestamps();
     }
 
-    /** Nama pemilik (perusahaan/kapal/ABK) — tanpa relasi polymorphik. */
+    /** Nama pemilik (perusahaan/kapal/ABK) - tanpa relasi polymorphik. */
     public function ownerName(): ?string
     {
         return match ($this->owner_type) {

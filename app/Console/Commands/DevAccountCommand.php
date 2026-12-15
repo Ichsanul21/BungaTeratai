@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 /**
  * Membuat / merotasi akun developer internal (Alenkosa).
  *
- * Sandi TIDAK pernah disimpan di repo atau seeder — hanya ditentukan di sini.
+ * Sandi TIDAK pernah disimpan di repo atau seeder - hanya ditentukan di sini.
  * Akun tetap tidak bisa dipakai selama DEV_MODE=false.
  */
 class DevAccountCommand extends Command

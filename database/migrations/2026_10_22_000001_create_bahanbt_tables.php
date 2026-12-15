@@ -147,6 +147,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        // Migration satu arah untuk prototype — tidak dibalik otomatis
+        // Migration satu arah untuk prototype - tidak dibalik otomatis
     }
 };

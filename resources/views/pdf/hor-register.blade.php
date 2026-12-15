@@ -4,7 +4,7 @@
 @section('content')
     <h2 class="doc-title">Register Hours of Rest (Jam Istirahat Awak)</h2>
     <p style="font-size:9pt; margin-top:-4px; color:#444;">
-        MLC 2006 / SOLAS XI/1 — minimal 10 jam istirahat per 24 jam (satu blok &ge; 6 jam),
+        MLC 2006 / SOLAS XI/1 - minimal 10 jam istirahat per 24 jam (satu blok &ge; 6 jam),
         maksimal 14 jam kerja per 24 jam, minimal 77 jam istirahat per 7 hari.
     </p>
 
@@ -17,7 +17,7 @@
         </tr>
         <tr>
             <td>KAPAL</td><td>:</td>
-            <td>{{ $vessel?->vessel_name ?? '—' }}</td>
+            <td>{{ $vessel?->vessel_name ?? '-' }}</td>
             <td>PERIODE</td><td>:</td>
             <td><b>{{ $monthLabel }}</b></td>
         </tr>
@@ -40,16 +40,16 @@
                 <tr>
                     <td>{{ $row['date'] }}</td>
                     <td>{{ $row['weekday'] }}</td>
-                    <td>{{ $row['entries'] ?? '— belum dicatat —' }}</td>
-                    <td>{{ $row['rest_h'] !== null ? $row['rest_h'].' j' : '—' }}</td>
-                    <td>{{ $row['work_h'] !== null ? $row['work_h'].' j' : '—' }}</td>
+                    <td>{{ $row['entries'] ?? '- belum dicatat -' }}</td>
+                    <td>{{ $row['rest_h'] !== null ? $row['rest_h'].' j' : '-' }}</td>
+                    <td>{{ $row['work_h'] !== null ? $row['work_h'].' j' : '-' }}</td>
                     <td>
                         @if ($row['ok'] === true)
                             PATUH
                         @elseif ($row['ok'] === false)
                             LANGGAR
                         @else
-                            —
+                            -
                         @endif
                     </td>
                     <td>{{ $row['note'] ?? '' }}</td>

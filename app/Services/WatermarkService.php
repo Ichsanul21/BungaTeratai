@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Watermark keamanan (layar + PDF) — dikendalikan dari panel Developer.
+ * Watermark keamanan (layar + PDF) - dikendalikan dari panel Developer.
  *
  * Baris kedua memakai token yang diisi per pengunjung:
  * {ip} {device} {timestamp} {user} {company} {doc_no}

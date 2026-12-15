@@ -32,7 +32,7 @@ class CrewComplianceService
         'juru_masak' => 1,
     ];
 
-    /** Perwira — wajib siapkan pengganti sebelum sign OFF (materi PROSEDUR ON NOTE 3). */
+    /** Perwira - wajib siapkan pengganti sebelum sign OFF (materi PROSEDUR ON NOTE 3). */
     public const OFFICER_RANKS = [
         'nakhoda', 'mualim_i', 'mualim_ii', 'mualim_iii',
         'kkm', 'masinis_ii', 'masinis_iii', 'masinis_iv',

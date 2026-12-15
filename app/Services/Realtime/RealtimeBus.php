@@ -8,7 +8,7 @@ use App\Events\DataChanged;
  * Satu pintu broadcast realtime (Reverb).
  *
  * SEMUA panggilan dijaga guard config: saat BROADCAST_CONNECTION != reverb
- * (lokal default 'log', environment test) TIDAK ada event yang didispatch —
+ * (lokal default 'log', environment test) TIDAK ada event yang didispatch -
  * nol risiko terhadap perilaku lama & test.
  */
 class RealtimeBus

@@ -20,6 +20,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'dev' => \App\Http\Middleware\EnsureDeveloper::class,
         ]);
+
+        $middleware->validateCsrfTokens(except: [
+            'api/attendance/ingest',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

@@ -3,7 +3,7 @@
 // Alur Sungai Mahakam (reach Samarinda) untuk data demo.
 //
 // Sumber geometri: OpenStreetMap way 42858247 (waterway=river, name=Sungai
-// Mahakam), diambil pada 2026-11-03. Titik-titik ini adalah centerline alur —
+// Mahakam), diambil pada 2026-11-03. Titik-titik ini adalah centerline alur -
 // dipakai App\Support\MahakamRiver untuk menempatkan kapal demo agar tidak
 // pernah jatuh di daratan. Urutan: hulu (Tenggarong) → hilir (delta).
 //

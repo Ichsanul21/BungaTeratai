@@ -1,12 +1,11 @@
 import Badge, { type BadgeTone } from '@/Components/ui/Badge';
 import Card from '@/Components/ui/Card';
+import DocumentPreviewModal, { type PreviewDocument } from '@/Components/DocumentPreviewModal';
 import EmptyState from '@/Components/ui/EmptyState';
 import Modal from '@/Components/Modal';
 import NumericInput from '@/Components/NumericInput';
-import PageHeader from '@/Components/ui/PageHeader';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
-import TabNav from '@/Components/ui/TabNav';
 import ConfirmModal from '@/Components/ui/ConfirmModal';
 import { VOYAGE_STATUS_LABELS } from '@/Constants/navigation';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
@@ -18,12 +17,14 @@ import {
     ArrowLeft,
     Calendar,
     CheckCircle2,
+    Eye,
     FileStack,
     FileText,
     GitCommitVertical,
     ListChecks,
     Loader2,
     Map as MapIcon,
+    Pencil,
     Printer,
     ShieldCheck,
     Ship,
@@ -41,6 +42,7 @@ import {
     Select,
     Skeleton,
     Steps,
+    Tabs,
     Timeline,
     Typography,
 } from 'antd';
@@ -67,6 +69,9 @@ const CHECK_TONES: Record<string, BadgeTone> = {
     belum: 'danger',
     tidak_berlaku: 'neutral',
 };
+
+const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E")`;
+const EASE = 'cubic-bezier(0.22,1,0.36,1)';
 
 const CHARTER_STAGES = ['si', 'spal', 'dp', 'keagenan_muat', 'dsr', 'pelunasan', 'keagenan_bongkar', 'closing'];
 const CHARTER_LABELS: Record<string, string> = {
@@ -136,6 +141,7 @@ export default function VoyagesShow({
 }>) {
     const [tab, setTab] = useState('overview');
     const [modal, setModal] = useState<null | 'approve' | 'external' | 'status' | 'cancel'>(null);
+    const [previewDoc, setPreviewDoc] = useState<PreviewDocument | null>(null);
     const [nextStatus, setNextStatus] = useState('');
     const [busy, setBusy] = useState(false);
     const [loading] = useState(false);
@@ -146,17 +152,25 @@ export default function VoyagesShow({
     const issueInvForm = useForm({ kind: 'dp', fp_number: '' });
 
     const tabs = [
-        { key: 'overview', label: 'Overview', icon: Anchor },
-        { key: 'vessel', label: 'Vessel & Route', icon: Ship },
-        { key: 'documents', label: 'Documents', icon: FileStack, count: documents.length },
+        { key: 'overview', label: 'Ringkasan', icon: Anchor },
+        { key: 'vessel', label: 'Kapal & Rute', icon: Ship },
+        { key: 'documents', label: 'Dokumen', icon: FileStack, count: documents.length },
         { key: 'checklist', label: 'Checklist', icon: ListChecks, count: checklists.length },
         { key: 'berkas', label: 'Berkas Perjalanan', icon: FileStack },
         { key: 'manifest', label: 'Manifest', icon: Users },
-        { key: 'approvals', label: 'Approvals', icon: ShieldCheck, count: approvals.length },
-        { key: 'timeline', label: 'Timeline', icon: GitCommitVertical, count: events.length },
-        { key: 'expenses', label: 'Operational Expenses', icon: Wallet },
-        { key: 'reports', label: 'Reports', icon: Printer },
+        { key: 'approvals', label: 'Persetujuan', icon: ShieldCheck, count: approvals.length },
+        { key: 'timeline', label: 'Linimasa', icon: GitCommitVertical, count: events.length },
+        { key: 'expenses', label: 'Biaya Operasional', icon: Wallet },
+        { key: 'reports', label: 'Laporan', icon: Printer },
     ];
+
+    const cargoWeight = cargo.reduce((sum, item) => sum + Number(item.weight_ton ?? 0), 0);
+    const externalLabel =
+        voyage.external_approval_status === 'terkonfirmasi'
+            ? 'Terkonfirmasi'
+            : voyage.external_approval_status === 'menunggu'
+              ? 'Menunggu'
+              : 'Tidak Berlaku';
 
     const submitApprove = (e: FormEvent) => {
         e.preventDefault();
@@ -214,45 +228,89 @@ export default function VoyagesShow({
             <Head title={`Perjalanan ${voyage.voyage_code}`} />
             <div id={`record-voyage-${voyage.id}`}>
 
-            <div className="mb-4">
-                <Link href="/perjalanan" className="inline-flex items-center gap-1.5 text-sm text-[#5B6474] hover:text-[#111827]">
-                    <ArrowLeft size={15} /> Kembali ke Voyage Management
-                </Link>
-            </div>
+                        <style>{`
+                @keyframes bt-rise {
+                    0% { opacity: 0; transform: translateY(16px) scale(0.995); }
+                    100% { opacity: 1; transform: translateY(0) scale(1); }
+                }
+                @keyframes bt-pulse-dot {
+                    0%, 100% { opacity: 0.55; }
+                    50% { opacity: 1; }
+                }
+                @media (prefers-reduced-motion: reduce) {
+                    .bt-anim, .bt-anim * { animation: none !important; }
+                }
+            `}</style>
 
-            <PageHeader
-                title={voyage.voyage_code}
-                description={`${voyage.vessel_name} · ${voyage.origin} → ${voyage.destination} · ${voyage.activity_type?.replace('_', ' ')}`}
-                actions={
-                    <>
-                        <Badge tone={STATUS_TONES[voyage.voyage_status] ?? 'neutral'}>
-                            {VOYAGE_STATUS_LABELS[voyage.voyage_status] ?? voyage.voyage_status}
-                        </Badge>
-                        <Badge
-                            tone={
-                                voyage.external_approval_status === 'terkonfirmasi'
-                                    ? 'success'
-                                    : voyage.external_approval_status === 'menunggu'
-                                      ? 'warning'
-                                      : 'neutral'
-                            }
+            <section
+                className="bt-anim relative mb-6 overflow-hidden rounded-2xl border border-[#E3E8F0] bg-white shadow-[0_1px_3px_rgba(17,24,39,0.04),0_8px_24px_-8px_rgba(17,24,39,0.06)]"
+                style={{ animation: `bt-rise 0.55s ${EASE} both` }}
+            >
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+                    <div className="absolute inset-0 opacity-[0.02]" style={{ backgroundImage: GRAIN }} />
+                </div>
+
+                <div className="relative flex flex-col gap-6 p-6 lg:p-7 xl:flex-row xl:items-end xl:justify-between">
+                    <div className="min-w-0 max-w-3xl">
+                        <Link
+                            href="/perjalanan"
+                            className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-[#5B6474] transition-colors hover:text-[#BA0C2F]"
                         >
-                            Eksternal: {voyage.external_approval_status === 'terkonfirmasi' ? 'Terkonfirmasi' : voyage.external_approval_status === 'menunggu' ? 'Menunggu' : 'Tidak Berlaku'}
-                        </Badge>
+                            <ArrowLeft size={13} aria-hidden="true" />
+                            Registry Perjalanan
+                        </Link>
+                        <p className="mt-3 flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-[#5B6474]">
+                            <span
+                                aria-hidden="true"
+                                className="bt-anim h-2 w-2 rounded-full"
+                                style={{ background: '#00205B', animation: 'bt-pulse-dot 2.4s ease-in-out infinite' }}
+                            />
+                            Detail Perjalanan
+                        </p>
+                        <h1 className="mt-3 text-2xl font-semibold tracking-tight text-[#111827] sm:text-3xl">
+                            {voyage.voyage_code}
+                        </h1>
+                        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[#5B6474]">
+                            <span>{voyage.vessel_name}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{voyage.origin} → {voyage.destination}</span>
+                            <span aria-hidden="true">·</span>
+                            <span className="capitalize">{String(voyage.activity_type ?? '-').replace('_', ' ')}</span>
+                        </p>
+                        <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                            <Badge tone={STATUS_TONES[voyage.voyage_status] ?? 'neutral'}>
+                                <span className="text-xs font-semibold">
+                                    {VOYAGE_STATUS_LABELS[voyage.voyage_status] ?? voyage.voyage_status}
+                                </span>
+                            </Badge>
+                            <Badge
+                                tone={
+                                    voyage.external_approval_status === 'terkonfirmasi'
+                                        ? 'success'
+                                        : voyage.external_approval_status === 'menunggu'
+                                          ? 'warning'
+                                          : 'neutral'
+                                }
+                            >
+                                Eksternal: {externalLabel}
+                            </Badge>
+                            {voyage.charter_stage && (
+                                <Badge tone="info">
+                                    Charter: {CHARTER_LABELS[voyage.charter_stage] ?? voyage.charter_stage}
+                                </Badge>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 xl:shrink-0">
                         {actions.can_update && (
-                            <>
-                                <Link href={`/perjalanan/${voyage.id}/edit`}>
-                                    <Button>Edit</Button>
-                                </Link>
-                                {!['cancelled', 'completed'].includes(voyage.voyage_status) && (
-                                    <Button
-                                        danger
-                                        onClick={() => setModal('cancel')}
-                                    >
-                                        Batalkan
-                                    </Button>
-                                )}
-                            </>
+                            <Link
+                                href={`/perjalanan/${voyage.id}/edit`}
+                                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#BA0C2F] px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-[#8E0924]"
+                            >
+                                <Pencil size={16} aria-hidden="true" />
+                                Edit Data
+                            </Link>
                         )}
                         {actions.can_update && voyage.allowed_transitions.length > 0 && (
                             <Button
@@ -262,17 +320,107 @@ export default function VoyagesShow({
                                     statusForm.setData('to', voyage.allowed_transitions[0]);
                                     setModal('status');
                                 }}
+                                style={{ background: '#111827', borderColor: '#111827' }}
                             >
                                 Ubah Status
                             </Button>
                         )}
-                    </>
-                }
-            />
+                        {actions.can_update && !['cancelled', 'completed'].includes(voyage.voyage_status) && (
+                            <Button danger onClick={() => setModal('cancel')}>
+                                Batalkan
+                            </Button>
+                        )}
+                    </div>
+                </div>
 
-            <TabNav tabs={tabs} active={tab} onChange={setTab} />
+                <div className="relative grid grid-cols-2 gap-3 border-t border-[#E3E8F0] p-6 pt-5 sm:gap-4 lg:grid-cols-4 lg:p-7 lg:pt-6">
+                    {[
+                        {
+                            label: 'Status Perjalanan',
+                            value: VOYAGE_STATUS_LABELS[voyage.voyage_status] ?? voyage.voyage_status,
+                            sub: `Persetujuan eksternal: ${externalLabel}`,
+                        },
+                        {
+                            label: 'Progres Checklist',
+                            value: `${checklistPct}%`,
+                            sub: `${checklistTerpenuhi.length} dari ${checklistWajib.length} item wajib`,
+                        },
+                        {
+                            label: 'Dokumen Tertaut',
+                            value: formatNumber(documents.length),
+                            sub: 'dalam arsip terpadu',
+                        },
+                        {
+                            label: 'Muatan & Biaya',
+                            value: cargoWeight > 0 ? `${formatNumber(cargoWeight, 2)} MT` : `${cargo.length} item`,
+                            sub: `Biaya ${formatRupiah(expenses.total)}`,
+                        },
+                    ].map((metric) => (
+                        <div key={metric.label} className="min-w-0">
+                            <p className="truncate font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-[#5B6474]">
+                                {metric.label}
+                            </p>
+                            <p className="mt-1 truncate text-[22px] font-semibold leading-tight tracking-tight text-[#111827] tabular-nums">
+                                {metric.value}
+                            </p>
+                            <p className="mt-0.5 truncate text-[11px] text-[#5B6474]">{metric.sub}</p>
+                        </div>
+                    ))}
+                </div>
+            </section>
 
-            <Skeleton loading={loading} active paragraph={{ rows: 8 }}>
+            <div
+                className="bt-anim mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-[#E3E8F0] bg-white shadow-[0_18px_40px_-30px_rgba(17,24,39,0.35)] sm:grid-cols-3 lg:grid-cols-5"
+                style={{ animation: `bt-rise 0.45s ${EASE} 70ms both` }}
+            >
+                {[
+                    { label: 'Kegiatan', value: String(voyage.activity_type ?? '-').replace('_', ' ') },
+                    { label: 'Customer', value: voyage.customer_name ?? '-' },
+                    { label: 'PIC', value: voyage.person_in_charge ?? '-' },
+                    { label: 'No. Kontrak', value: voyage.contract_no ?? '-' },
+                    {
+                        label: 'Relasi Kapal',
+                        value: relationships.length > 0
+                            ? `${relationships[0].tugboat_name ?? '-'} ↔ ${relationships[0].barge_name ?? '-'}`
+                            : voyage.vessel_name,
+                    },
+                ].map((item) => (
+                    <div key={item.label} className="border-r border-b border-[#E3E8F0] px-4 py-3.5 last:border-r-0">
+                        <p className="truncate font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-[#5B6474]">
+                            {item.label}
+                        </p>
+                        <p className="mt-1 truncate text-sm font-semibold capitalize text-[#111827]" title={item.value}>
+                            {item.value}
+                        </p>
+                    </div>
+                ))}
+            </div>
+
+            <div className="bt-anim mb-5" style={{ animation: `bt-rise 0.45s ${EASE} 110ms both` }}>
+                <Tabs
+                    activeKey={tab}
+                    onChange={setTab}
+                    type="card"
+                    size="small"
+                    tabBarGutter={4}
+                    items={tabs.map(({ key, label, icon: Icon, count }) => ({
+                        key,
+                        label: (
+                            <span className="inline-flex items-center gap-2">
+                                <Icon size={14} aria-hidden="true" />
+                                {label}
+                                {typeof count === 'number' && (
+                                    <span className="rounded-full bg-[#F5F7FA] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#5B6474]">
+                                        {count}
+                                    </span>
+                                )}
+                            </span>
+                        ),
+                    }))}
+                />
+            </div>
+
+<Skeleton loading={loading} active paragraph={{ rows: 8 }}>
                 {tab === 'overview' && (
                     <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
                         <Card title="Status Perjalanan" className="xl:col-span-2">
@@ -530,12 +678,22 @@ export default function VoyagesShow({
                                 <ul className="space-y-2">
                                     {documents.map((d) => (
                                         <li key={d.id} className="flex items-center justify-between gap-2 rounded-lg border border-[#E3E8F0] px-3 py-2 text-sm">
-                                            <Link href={`/dokumen/${d.id}`} className="font-medium text-[#111827] hover:text-[#BA0C2F]">
+                                            <Link href={`/dokumen/${d.id}`} className="min-w-0 font-medium text-[#111827] hover:text-[#BA0C2F]">
                                                 {d.document_name}
                                             </Link>
-                                            <Text type="secondary" className="text-xs">
-                                                {d.group_code} · {d.verification_status}
-                                            </Text>
+                                            <div className="ms-auto flex shrink-0 items-center gap-2">
+                                                <Text type="secondary" className="text-xs">
+                                                    {d.group_code} · {d.verification_status}
+                                                </Text>
+                                                <Button
+                                                    size="small"
+                                                    type="text"
+                                                    icon={<Eye size={15} />}
+                                                    aria-label={`Pratinjau ${d.document_name}`}
+                                                    title="Pratinjau dokumen"
+                                                    onClick={() => setPreviewDoc(d as PreviewDocument)}
+                                                />
+                                            </div>
                                         </li>
                                     ))}
                                 </ul>
@@ -558,7 +716,7 @@ export default function VoyagesShow({
                                     name="document_id"
                                     className="block w-full rounded-md border border-[#E3E8F0] bg-white p-2 text-sm shadow-sm focus:border-[#BA0C2F] focus:outline-none focus:ring-2 focus:ring-[#BA0C2F]/20"
                                 >
-                                    <option value="">— pilih dokumen —</option>
+                                    <option value="">Pilih dokumen</option>
                                     {(linkableDocuments ?? []).map((d) => (
                                         <option key={d.id} value={d.id}>
                                             {d.document_name}
@@ -632,7 +790,7 @@ export default function VoyagesShow({
                                                     </button>
                                                 </form>
                                             ) : (
-                                                <Text type="secondary" className="text-xs">—</Text>
+                                                <Text type="secondary" className="text-xs">-</Text>
                                             )}
                                         </td>
                                     </tr>
@@ -682,7 +840,7 @@ export default function VoyagesShow({
                                             </select>
                                         </div>
                                         <div>
-                                            <Text type="secondary" className="text-xs font-medium">DSR — Total Muatan (MT)</Text>
+                                            <Text type="secondary" className="text-xs font-medium">DSR - Total Muatan (MT)</Text>
                                             <NumericInput name="dsr_mt" decimalPlaces={2} defaultValue={voyage.dsr_mt ?? ''} className="mt-1 block w-32 rounded-md border border-[#E3E8F0] bg-white p-2 text-sm shadow-sm focus:border-[#BA0C2F] focus:outline-none focus:ring-2 focus:ring-[#BA0C2F]/20" />
                                         </div>
                                         <div>
@@ -717,13 +875,13 @@ export default function VoyagesShow({
                                     items={[
                                         { key: 'spal_date', label: 'Tanggal SPAL', children: voyage.spal_date },
                                         { key: 'payment', label: 'Sistem Bayar', children: <span className="capitalize">{(voyage.payment_terms ?? '').replace('_', ' ')}</span> },
-                                        { key: 'freight', label: 'Freight', children: voyage.freight_rate ? `${formatRupiah(voyage.freight_rate)}${voyage.freight_unit === 'MT' ? ' /MT' : ' lumpsum'}` : '—' },
-                                        { key: 'laytime', label: 'Laytime', children: voyage.laytime_days ? `${voyage.laytime_days} hari` : '—' },
-                                        { key: 'demurrage', label: 'Demurrage', children: voyage.demurrage_per_day ? `${formatRupiah(voyage.demurrage_per_day)} /hari` : '—' },
-                                        { key: 'loading', label: 'Muat', children: voyage.jetty_loading ?? '—' },
-                                        { key: 'discharge', label: 'Bongkar', children: voyage.jetty_discharge ?? '—' },
-                                        { key: 'shipper', label: 'Shipper', children: voyage.shipper ?? '—' },
-                                        { key: 'consignee', label: 'Consignee', children: voyage.consignee ?? '—' },
+                                        { key: 'freight', label: 'Freight', children: voyage.freight_rate ? `${formatRupiah(voyage.freight_rate)}${voyage.freight_unit === 'MT' ? ' /MT' : ' lumpsum'}` : '-' },
+                                        { key: 'laytime', label: 'Laytime', children: voyage.laytime_days ? `${voyage.laytime_days} hari` : '-' },
+                                        { key: 'demurrage', label: 'Demurrage', children: voyage.demurrage_per_day ? `${formatRupiah(voyage.demurrage_per_day)} /hari` : '-' },
+                                        { key: 'loading', label: 'Muat', children: voyage.jetty_loading ?? '-' },
+                                        { key: 'discharge', label: 'Bongkar', children: voyage.jetty_discharge ?? '-' },
+                                        { key: 'shipper', label: 'Shipper', children: voyage.shipper ?? '-' },
+                                        { key: 'consignee', label: 'Consignee', children: voyage.consignee ?? '-' },
                                     ]}
                                 />
                                 {(charterInvoices ?? []).length > 0 && (
@@ -738,7 +896,7 @@ export default function VoyagesShow({
                                                     <span className="font-medium text-[#111827]">
                                                         {inv.number}
                                                         <Text type="secondary" className="ms-2 text-xs font-normal">
-                                                            {inv.fp_number ? `FP: ${inv.fp_number}` : 'FP: —'}
+                                                            {inv.fp_number ? `FP: ${inv.fp_number}` : 'FP: -'}
                                                         </Text>
                                                     </span>
                                                     <span className="flex items-center gap-2">
@@ -809,7 +967,7 @@ export default function VoyagesShow({
                                                     <Text type="secondary" className="font-mono text-xs">{ag.letter_no}</Text> · {ag.agent_name}
                                                 </p>
                                                 <p className="text-xs capitalize text-[#5B6474]">
-                                                    {ag.port_type} · {ag.port_name ?? '—'} · Nakhoda: {ag.captain_name ?? '—'} {ag.captain_phone ? `(${ag.captain_phone})` : ''} · GRT {ag.grt ?? '—'}
+                                                    {ag.port_type} · {ag.port_name ?? '-'} · Nakhoda: {ag.captain_name ?? '-'} {ag.captain_phone ? `(${ag.captain_phone})` : ''} · GRT {ag.grt ?? '-'}
                                                 </p>
                                             </div>
                                             <div className="flex items-center gap-2 text-xs font-medium">
@@ -887,11 +1045,21 @@ export default function VoyagesShow({
                             ) : (
                                 <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
                                     {documents.map((d: any) => (
-                                        <li key={d.id} className="flex items-center justify-between rounded-lg border border-[#E3E8F0] px-3 py-2 text-sm">
-                                            <Link href={`/dokumen/${d.id}`} className="font-medium text-[#111827] hover:text-[#BA0C2F]">
+                                        <li key={d.id} className="flex items-center justify-between gap-2 rounded-lg border border-[#E3E8F0] px-3 py-2 text-sm">
+                                            <Link href={`/dokumen/${d.id}`} className="min-w-0 font-medium text-[#111827] hover:text-[#BA0C2F]">
                                                 {d.document_name}
                                             </Link>
-                                            <Text type="secondary" className="text-xs">{d.group_code} · {d.verification_status}</Text>
+                                            <div className="ms-auto flex shrink-0 items-center gap-2">
+                                                <Text type="secondary" className="text-xs">{d.group_code} · {d.verification_status}</Text>
+                                                <Button
+                                                    size="small"
+                                                    type="text"
+                                                    icon={<Eye size={15} />}
+                                                    aria-label={`Pratinjau ${d.document_name}`}
+                                                    title="Pratinjau dokumen"
+                                                    onClick={() => setPreviewDoc(d as PreviewDocument)}
+                                                />
+                                            </div>
                                         </li>
                                     ))}
                                 </ul>
@@ -916,7 +1084,7 @@ export default function VoyagesShow({
                                             <div key={k as string} className="rounded-lg bg-[#F5F7FA] p-3">
                                                 <Text type="secondary" className="text-xs uppercase tracking-wide">{k}</Text>
                                                 <p className="mt-0.5 text-xl font-semibold tabular-nums text-[#111827]">
-                                                    {v == null ? '—' : formatNumber(Number(v))}
+                                                    {v == null ? '-' : formatNumber(Number(v))}
                                                 </p>
                                             </div>
                                         ))}
@@ -1198,9 +1366,9 @@ export default function VoyagesShow({
                             onChange={(e) => approveForm.setData('decision', e.target.value)}
                             className="mt-1 block w-full rounded-md border border-[#E3E8F0] bg-white p-2 text-sm shadow-sm focus:border-[#BA0C2F] focus:outline-none focus:ring-2 focus:ring-[#BA0C2F]/20"
                         >
-                            <option value="approved">Approve — Setujui</option>
-                            <option value="revision_required">Request Revision — Minta Revisi</option>
-                            <option value="rejected">Reject — Tolak</option>
+                            <option value="approved">Approve - Setujui</option>
+                            <option value="revision_required">Request Revision - Minta Revisi</option>
+                            <option value="rejected">Reject - Tolak</option>
                         </select>
                     </div>
                     <div className="mt-4">
@@ -1299,7 +1467,7 @@ export default function VoyagesShow({
                             {isBackwardTransition(voyage.voyage_status, statusForm.data.to)
                                 ? 'Alasan Perubahan Status (Wajib)'
                                 : statusForm.data.to === 'ready_for_departure'
-                                  ? 'Catatan — jadi alasan override bila kesiapan awak < 100%'
+                                  ? 'Catatan - jadi alasan override bila kesiapan awak < 100%'
                                   : 'Catatan'}
                         </label>
                         <input
@@ -1333,6 +1501,12 @@ export default function VoyagesShow({
                     </div>
                 </form>
             </Modal>
+
+            <DocumentPreviewModal
+                show={Boolean(previewDoc)}
+                document={previewDoc}
+                onClose={() => setPreviewDoc(null)}
+            />
 
             <ConfirmModal
                 show={modal === 'cancel'}

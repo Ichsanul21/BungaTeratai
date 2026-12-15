@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Ringkasan sistem untuk panel Developer.
- * Aman: hanya membaca versi/driver/ukuran — tidak mengubah apa pun.
+ * Aman: hanya membaca versi/driver/ukuran - tidak mengubah apa pun.
  */
 class SystemInfoService
 {

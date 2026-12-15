@@ -2,7 +2,7 @@ import { useSync } from '@/lib/sync/SyncProvider';
 import { WifiOff } from 'lucide-react';
 
 /**
- * Banner global saat perangkat offline (warna waspada + ikon + teks —
+ * Banner global saat perangkat offline (warna waspada + ikon + teks -
  * sesuai spek UI). Menandai bahwa tampilan berasal dari data terakhir
  * tersimpan dan ada antrean yang menunggu sinkronisasi.
  */
@@ -19,7 +19,7 @@ export default function OfflineBanner() {
             <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center gap-x-3 gap-y-1">
                 <WifiOff size={15} className="shrink-0" />
                 <span>
-                    <strong className="font-semibold">Mode offline</strong> — halaman yang pernah
+                    <strong className="font-semibold">Mode offline</strong> - halaman yang pernah
                     dibuka masih bisa dilihat dari data tersimpan
                     {state.pending > 0 ? (
                         <>

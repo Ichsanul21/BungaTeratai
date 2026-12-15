@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 /**
- * HTTP layer sinkronisasi — axios instance terpisah dengan XSRF token dari
+ * HTTP layer sinkronisasi - axios instance terpisah dengan XSRF token dari
  * cookie (session auth Laravel, same-origin).
  */
 

@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 
 /**
  * Endpoint sinkronisasi maritim (session auth + CSRF, sama-origin via axios).
- * Kapal: store-and-forward — push saat ada jendela, pull delta + tombstone.
+ * Kapal: store-and-forward - push saat ada jendela, pull delta + tombstone.
  */
 class SyncController extends Controller
 {

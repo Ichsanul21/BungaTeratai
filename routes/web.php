@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\ApprovalsController;
+use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuditTrailController;
+use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\FleetController;
@@ -25,6 +27,10 @@ Route::get('/', function () {
         : redirect('/login');
 });
 
+// API mesin absensi (autentikasi API key alat / x-device-key, tanpa sesi login)
+Route::post('/api/attendance/ingest', [\App\Http\Controllers\Api\AttendanceDeviceApiController::class, 'ingest'])->name('api.attendance.ingest');
+Route::get('/api/attendance/device/{deviceId}/commands', [\App\Http\Controllers\Api\AttendanceDeviceApiController::class, 'commands'])->name('api.attendance.commands');
+
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
@@ -37,6 +43,7 @@ Route::middleware(['auth'])->group(function () {
     // Document Center
     Route::get('/dokumen', [DocumentController::class, 'index'])->name('documents.index');
     Route::get('/dokumen/create', [DocumentController::class, 'create'])->name('documents.create');
+    Route::get('/dokumen/export/zip', [DocumentController::class, 'exportZip'])->name('documents.export.zip');
     Route::post('/dokumen', [DocumentController::class, 'store'])->name('documents.store');
     Route::get('/dokumen/{document}', [DocumentController::class, 'show'])->name('documents.show');
     Route::put('/dokumen/{document}', [DocumentController::class, 'update'])->name('documents.update');
@@ -138,6 +145,13 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/keuangan/po/{po}/receive', [FinanceController::class, 'receivePo'])->name('finance.po.receive');
     Route::post('/keuangan/po/{po}/make-bill', [FinanceController::class, 'makeBillFromPo'])->name('finance.po.bill');
     Route::delete('/keuangan/po/{po}', [FinanceController::class, 'deletePo'])->name('finance.po.delete');
+    // RAB, Tutup Buku, e-Faktur (Galangan SB)
+    Route::post('/keuangan/rab', [FinanceController::class, 'storeBudget'])->name('finance.rab');
+    Route::put('/keuangan/rab/{budget}', [FinanceController::class, 'updateBudget'])->name('finance.rab.update');
+    Route::delete('/keuangan/rab/{budget}', [FinanceController::class, 'deleteBudget'])->name('finance.rab.delete');
+    Route::post('/keuangan/tutup-buku', [FinanceController::class, 'closePeriod'])->name('finance.closing');
+    Route::post('/keuangan/tutup-buku/{closure}/buka', [FinanceController::class, 'reopenPeriod'])->name('finance.closing.reopen');
+    Route::get('/keuangan/pajak/efaktur', [FinanceController::class, 'exportEfaktur'])->name('finance.efaktur');
 
     // Inventory
     Route::get('/inventory', [InventoryController::class, 'index'])
@@ -151,6 +165,51 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/inventory/batches', [InventoryController::class, 'storeBatch'])->name('inventory.batches');
     Route::put('/inventory/batches/{batch}', [InventoryController::class, 'updateBatch'])->name('inventory.batches.update');
     Route::delete('/inventory/batches/{batch}', [InventoryController::class, 'deleteBatch'])->name('inventory.batches.delete');
+    // BBM POS
+    Route::post('/inventory/bbm/products', [InventoryController::class, 'saveBbmProduct'])->name('inventory.bbm.products');
+    Route::put('/inventory/bbm/products/{product}', [InventoryController::class, 'saveBbmProduct'])->name('inventory.bbm.products.update');
+    Route::post('/inventory/bbm/transactions', [InventoryController::class, 'storeBbmTransaction'])->name('inventory.bbm.transactions');
+    Route::delete('/inventory/bbm/transactions/{transaction}', [InventoryController::class, 'deleteBbmTransaction'])->name('inventory.bbm.transactions.delete');
+    Route::get('/inventory/bbm/export', [InventoryController::class, 'exportBbm'])->name('inventory.bbm.export');
+
+    // Payroll & Absensi (terintegrasi dengan SDM dan Keuangan)
+    Route::get('/payroll', [PayrollController::class, 'index'])->name('payroll.index');
+    Route::post('/payroll/generate', [PayrollController::class, 'generate'])->name('payroll.generate');
+    Route::post('/payroll/bonus', [PayrollController::class, 'storeBonus'])->name('payroll.bonus');
+    Route::post('/payroll/entries/{entry}/transition', [PayrollController::class, 'transitionEntry'])->name('payroll.entry.transition');
+    Route::post('/payroll/entries/{entry}/pay', [PayrollController::class, 'payEntry'])->name('payroll.entry.pay');
+    Route::post('/payroll/entries/{entry}/slip-received', [PayrollController::class, 'markSlipReceived'])->name('payroll.entry.slip-received');
+    Route::get('/payroll/entries/{entry}/slip', [PayrollController::class, 'slip'])->name('payroll.entry.slip');
+    Route::put('/payroll/entries/{entry}', [PayrollController::class, 'updateEntry'])->name('payroll.entry.update');
+    Route::delete('/payroll/entries/{entry}', [PayrollController::class, 'deleteEntry'])->name('payroll.entry.delete');
+    Route::post('/payroll/entries/bulk-transition', [PayrollController::class, 'bulkTransition'])->name('payroll.entry.bulk');
+    Route::post('/payroll/periods/{period}/post', [PayrollController::class, 'postPeriod'])->name('payroll.period.post');
+    Route::post('/payroll/advances', [PayrollController::class, 'storeAdvance'])->name('payroll.advances.store');
+    Route::delete('/payroll/advances/{advance}', [PayrollController::class, 'deleteAdvance'])->name('payroll.advances.delete');
+    Route::put('/payroll/settings', [PayrollController::class, 'updateSettings'])->name('payroll.settings');
+    Route::get('/payroll/export', [PayrollController::class, 'export'])->name('payroll.export');
+
+    Route::get('/absensi', [AttendanceController::class, 'index'])->name('attendance.index');
+    Route::post('/absensi', [AttendanceController::class, 'store'])->name('attendance.store');
+    Route::post('/absensi/bulk', [AttendanceController::class, 'bulkSave'])->name('attendance.bulk');
+    Route::get('/absensi/export', [AttendanceController::class, 'export'])->name('attendance.export');
+    Route::get('/absensi/export-matrix', [AttendanceController::class, 'exportMatrix'])->name('attendance.export-matrix');
+    Route::put('/absensi/work-hours', [AttendanceController::class, 'updateWorkHours'])->name('attendance.work-hours');
+    Route::put('/absensi/{attendance}', [AttendanceController::class, 'update'])->name('attendance.update');
+    Route::delete('/absensi/{attendance}', [AttendanceController::class, 'destroy'])->name('attendance.destroy');
+    Route::post('/absensi/{attendance}/overtime', [AttendanceController::class, 'overtime'])->name('attendance.overtime');
+    Route::post('/absensi/overtime/bulk', [AttendanceController::class, 'bulkOvertime'])->name('attendance.overtime.bulk');
+    // Mesin absensi, CSV import, user settings (alur Galangan SB)
+    Route::post('/absensi/import', [AttendanceController::class, 'importCsv'])->name('attendance.import');
+    Route::post('/absensi/devices', [AttendanceController::class, 'registerDevice'])->name('attendance.devices');
+    Route::post('/absensi/devices/{device}/action', [AttendanceController::class, 'deviceAction'])->name('attendance.devices.action');
+    Route::post('/absensi/devices/{device}/command', [AttendanceController::class, 'deviceCommand'])->name('attendance.devices.command');
+    Route::post('/absensi/devices/{device}/pull-logs', [AttendanceController::class, 'devicePullLogs'])->name('attendance.devices.pull-logs');
+    Route::post('/absensi/devices/{device}/read-settings', [AttendanceController::class, 'deviceReadSettings'])->name('attendance.devices.read-settings');
+    Route::post('/absensi/devices/{device}/push-user', [AttendanceController::class, 'pushUser'])->name('attendance.devices.push-user');
+    Route::post('/absensi/devices/{device}/push-all', [AttendanceController::class, 'pushAll'])->name('attendance.devices.push-all');
+    Route::post('/absensi/device-users/link', [AttendanceController::class, 'linkDeviceUser'])->name('attendance.device-users.link');
+    Route::post('/absensi/device-users/unlink', [AttendanceController::class, 'unlinkDeviceUser'])->name('attendance.device-users.unlink');
 
     // SDM & Karyawan
     Route::get('/sdm', [HrController::class, 'index'])
@@ -168,6 +227,17 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/sdm/penempatan/{assignment}', [HrController::class, 'deleteAssignment'])->name('hr.assignment.delete');
     Route::put('/sdm/karyawan/{employee}', [HrController::class, 'updateEmployee'])->name('hr.employee.update');
     Route::delete('/sdm/karyawan/{employee}', [HrController::class, 'deleteEmployee'])->name('hr.employee.delete');
+    // SDM: Cuti & Izin, Training, Surat & Kontrak
+    Route::post('/sdm/cuti', [HrController::class, 'storeLeave'])->name('hr.leave');
+    Route::put('/sdm/cuti/{leave}', [HrController::class, 'updateLeave'])->name('hr.leave.update');
+    Route::post('/sdm/cuti/{leave}/approve', [HrController::class, 'approveLeave'])->name('hr.leave.approve');
+    Route::post('/sdm/cuti/{leave}/reject', [HrController::class, 'rejectLeave'])->name('hr.leave.reject');
+    Route::delete('/sdm/cuti/{leave}', [HrController::class, 'deleteLeave'])->name('hr.leave.delete');
+    Route::post('/sdm/training', [HrController::class, 'storeTraining'])->name('hr.training');
+    Route::put('/sdm/training/{training}', [HrController::class, 'updateTraining'])->name('hr.training.update');
+    Route::delete('/sdm/training/{training}', [HrController::class, 'deleteTraining'])->name('hr.training.delete');
+    Route::post('/sdm/surat', [HrController::class, 'storeLetter'])->name('hr.letter');
+    Route::delete('/sdm/surat/{letter}', [HrController::class, 'deleteLetter'])->name('hr.letter.delete');
 
     // Crewing (materi CREWING): Sign ON/OFF, Mutasi, Kadet, Sijil, Crew List
     Route::post('/sdm/sign-on', [HrController::class, 'signOn'])->name('hr.sign-on');
@@ -176,7 +246,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/sdm/kadet/{kind}', [HrController::class, 'kadetMovement'])->name('hr.kadet');
     Route::post('/sdm/sijil', [HrController::class, 'storeSijil'])->name('hr.sijil');
     Route::get('/sdm/crew-list/{vessel}/cetak', [HrController::class, 'printCrewList'])->name('hr.crew-list.print');
-    // Hours of Rest (MLC 2006) — catatan offline-friendly + register cetak PSC
+    // Hours of Rest (MLC 2006) - catatan offline-friendly + register cetak PSC
     Route::post('/sdm/hor', [HrController::class, 'storeHor'])->name('hr.hor.store');
     Route::put('/sdm/hor/{log}', [HrController::class, 'updateHor'])->name('hr.hor.update');
     Route::delete('/sdm/hor/{log}', [HrController::class, 'deleteHor'])->name('hr.hor.delete');
@@ -185,7 +255,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/laporan', [ReportsController::class, 'index'])
         ->name('reports.index');
 
-    // Fase C — Penerbitan & Export Dokumen
+    // Fase C - Penerbitan & Export Dokumen
     Route::get('/cetak/spal/{voyage}', [IssueController::class, 'spal'])->name('issue.spal');
     Route::get('/cetak/keagenan/{agency}', [IssueController::class, 'agency'])->name('issue.agency');
     Route::get('/cetak/po/{po}', [IssueController::class, 'po'])->name('issue.po');
@@ -200,6 +270,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/laporan/export/monthly', [IssueController::class, 'exportMonthly'])->name('export.monthly');
     Route::get('/laporan/export/rekap-nota', [IssueController::class, 'exportRekapNota'])->name('export.rekap');
     Route::get('/laporan/export/outstanding', [IssueController::class, 'exportOutstanding'])->name('export.outstanding');
+    // Export laporan PDF per label + batch ZIP (template dokumen khusus)
+    Route::get('/laporan/export/pdf/{label}', [\App\Http\Controllers\ReportExportController::class, 'pdf'])->name('export.report.pdf');
+    Route::get('/laporan/export/batch', [\App\Http\Controllers\ReportExportController::class, 'batch'])->name('export.report.batch');
 
     Route::get('/audit', [AuditTrailController::class, 'index'])
         ->middleware('can:menu.audit')->name('audit.index');
@@ -229,7 +302,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('/pengaturan/templates/{template}', [SettingsController::class, 'updateTemplate'])->name('settings.templates.update');
     Route::post('/pengaturan/templates/{template}/reset-counter', [SettingsController::class, 'resetTemplateCounter'])->name('settings.templates.reset');
 
-    // Sinkronisasi maritim (offline kapal <-> kantor) — session auth + CSRF
+    // Sinkronisasi maritim (offline kapal <-> kantor) - session auth + CSRF
     Route::post('/api/sync/device', [\App\Http\Controllers\Api\SyncController::class, 'registerDevice'])->name('sync.device');
     Route::post('/api/sync/push', [\App\Http\Controllers\Api\SyncController::class, 'push'])->name('sync.push');
     Route::get('/api/sync/pull', [\App\Http\Controllers\Api\SyncController::class, 'pull'])->name('sync.pull');

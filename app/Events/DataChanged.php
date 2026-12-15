@@ -9,7 +9,7 @@ use Illuminate\Queue\SerializesModels;
 
 /**
  * Pemberitahuan "ada perubahan data di server" ke semua perangkat aktif.
- * Payload sengaja minimal — penerima MENARIK delta sendiri lewat pull
+ * Payload sengaja minimal - penerima MENARIK delta sendiri lewat pull
  * (/api/sync/pull), sehingga otoritas & konsistensi tetap dihitung server.
  *
  * ShouldBroadcastNow (tanpa antrean): beban kecil (10-30 user) & VPS tidak

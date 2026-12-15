@@ -901,7 +901,7 @@ export default function Dashboard({
                                     >
                                         <div className="flex h-[48px] w-[48px] flex-col items-center justify-center rounded-full bg-white">
                                             <span className="text-[14px] font-semibold leading-none tabular-nums text-[#111827]">
-                                                {horCompliance === null ? '—' : `${horCompliance}%`}
+                                                {horCompliance === null ? '-' : `${horCompliance}%`}
                                             </span>
                                             <span className="mt-0.5 text-[8px] uppercase tracking-[0.06em] text-[#5B6474]">HoR</span>
                                         </div>
@@ -1009,7 +1009,7 @@ function AgingCard({
                             <span className="shrink-0 text-right">
                                 <Money value={row.remaining} className="block text-[10.5px] font-semibold text-[#111827]" />
                                 <span className={classNames('block font-mono text-[9px]', danger ? 'text-[#BA0C2F]' : 'text-[#5B6474]')}>
-                                    {row.days_left === null ? '—' : danger ? `${Math.abs(row.days_left)} hari lewat` : `${row.days_left} hari lagi`}
+                                    {row.days_left === null ? '-' : danger ? `${Math.abs(row.days_left)} hari lewat` : `${row.days_left} hari lagi`}
                                 </span>
                             </span>
                         </li>

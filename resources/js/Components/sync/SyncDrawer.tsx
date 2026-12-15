@@ -29,7 +29,7 @@ const STATUS_UI: Record<string, { label: string; className: string }> = {
 };
 
 function previewJson(raw?: string | null, max = 160): string {
-    if (!raw) return '—';
+    if (!raw) return '-';
     try {
         const parsed = JSON.parse(raw);
         const text = typeof parsed === 'object' ? JSON.stringify(parsed) : String(parsed);
@@ -76,9 +76,9 @@ export default function SyncDrawer() {
                         <h2 className="text-base font-semibold text-ink">Sinkronisasi</h2>
                         <p className="text-xs text-muted">
                             {state.mode === 'offline'
-                                ? 'Offline — perubahan disimpan lokal, dikirim saat kembali online.'
+                                ? 'Offline - perubahan disimpan lokal, dikirim saat kembali online.'
                                 : state.mode === 'metered'
-                                    ? 'Mode VSAT — sinkronisasi dijaga hemat kuota.'
+                                    ? 'Mode VSAT - sinkronisasi dijaga hemat kuota.'
                                     : 'Terhubung ke kantor.'}
                         </p>
                     </div>
@@ -136,7 +136,7 @@ export default function SyncDrawer() {
                         </h3>
                         {conflicts.length === 0 ? (
                             <p className="mt-1 text-xs text-muted">
-                                Tidak ada konflik — kapal dan kantor sepakat.
+                                Tidak ada konflik - kapal dan kantor sepakat.
                             </p>
                         ) : (
                             <ul className="mt-2 space-y-3">

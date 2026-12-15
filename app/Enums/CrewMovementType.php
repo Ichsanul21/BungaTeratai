@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-/** Gerakan awak kapal — register ON/OFF/mutasi/kadet. */
+/** Gerakan awak kapal - register ON/OFF/mutasi/kadet. */
 enum CrewMovementType: string
 {
     case SignOn = 'sign_on';

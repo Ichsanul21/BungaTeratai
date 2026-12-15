@@ -326,7 +326,7 @@ function OverviewTab({ system, devLogs }: { system: SystemInfo; devLogs: DevLog[
                     <KeyValue label="URL" value={system.url} />
                 </Card>
 
-                <Card title="Jumlah baris tabel" description="Cuplikan tabel penting — bukan seluruh skema." icon={<Database size={15} />}>
+                <Card title="Jumlah baris tabel" description="Cuplikan tabel penting - bukan seluruh skema." icon={<Database size={15} />}>
                     <div className="grid grid-cols-2 gap-x-4">
                         {system.tables.map((table) => (
                             <div
@@ -667,9 +667,9 @@ function ConflictRow({ conflict }: { conflict: DevConflict }) {
                         #{conflict.id} · {conflict.entity_type}#{conflict.entity_id} · {conflict.field}
                     </p>
                     <p className="mt-1 text-[11.5px] text-[#111827]">
-                        <span className="font-semibold">Kapal:</span> {conflict.ship_value ?? '—'}
+                        <span className="font-semibold">Kapal:</span> {conflict.ship_value ?? '-'}
                         <span className="mx-2 text-[#5B6474]">|</span>
-                        <span className="font-semibold">Kantor:</span> {conflict.shore_value ?? '—'}
+                        <span className="font-semibold">Kantor:</span> {conflict.shore_value ?? '-'}
                     </p>
                 </div>
                 <span

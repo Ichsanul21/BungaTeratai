@@ -1,5 +1,5 @@
 /**
- * Service worker Bunga Teratai — offline availability ala maritime:
+ * Service worker Bunga Teratai - offline availability ala maritime:
  * - Aset build (ber-hash) di-precache -> shell aplikasi dibuka tanpa internet.
  * - Halaman Inertia (GET dgn header X-Inertia, tanpa partial) di-cache per-URL
  *   dengan pola NetworkFirst -> pernah dikunjungi = masih bisa dibuka offline

@@ -15,7 +15,7 @@ export default function Edit({
 }>) {
     return (
         <AuthenticatedLayout>
-            <Head title={`Edit — ${voyage.voyage_code}`} />
+            <Head title={`Edit - ${voyage.voyage_code}`} />
             <PageHeader
                 title={`Edit Perjalanan: ${voyage.voyage_code}`}
                 description={`Status saat ini: ${voyage.voyage_status}. Perubahan tercatat di audit trail.`}

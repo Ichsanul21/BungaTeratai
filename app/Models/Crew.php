@@ -15,7 +15,10 @@ class Crew extends Model
         'birth_date' => 'date:Y-m-d',
         'joined_on' => 'date:Y-m-d',
         'base_salary' => 'float',
+        'allowances' => 'float',
+        'contract_end' => 'date:Y-m-d',
         'is_blacklist' => 'boolean',
+        'dependents' => 'integer',
     ];
 
     public function certificates()

@@ -1,4 +1,5 @@
 import Badge, { type BadgeTone } from '@/Components/ui/Badge';
+import DocumentPreviewModal, { type PreviewDocument } from '@/Components/DocumentPreviewModal';
 import {
     VERIFICATION_STATUS_LABELS,
     VOYAGE_STATUS_LABELS,
@@ -19,8 +20,8 @@ import {
     ArrowLeft,
     ChevronRight,
     ClipboardList,
-    Download,
     Edit,
+    Eye,
     FileStack,
     Fuel,
     History,
@@ -222,41 +223,7 @@ export default function FleetShow({
     canEdit?: boolean;
 }>) {
     const [tab, setTab] = useState('overview');
-    const [packBusy, setPackBusy] = useState(false);
-    const [packMsg, setPackMsg] = useState<string | null>(null);
-
-    const downloadOfflinePack = async () => {
-        setPackBusy(true);
-        setPackMsg(null);
-        try {
-            const xsrfMatch = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
-            const xsrf = xsrfMatch ? decodeURIComponent(xsrfMatch[1]) : '';
-            const res = await fetch(`/api/sync/pack/${vessel.id}`, {
-                credentials: 'same-origin',
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'X-XSRF-TOKEN': xsrf,
-                    Accept: 'application/json',
-                },
-            });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const blob = await res.blob();
-            const url = URL.createObjectURL(blob);
-            const anchor = document.createElement('a');
-            anchor.href = url;
-            anchor.download = `Berkas-Offline-${String(vessel.vessel_name).replace(/[^A-Za-z0-9]+/g, '-')}-${new Date().toISOString().slice(0, 10)}.json`;
-            document.body.appendChild(anchor);
-            anchor.click();
-            anchor.remove();
-            URL.revokeObjectURL(url);
-            setPackMsg('Berkas offline terunduh — simpan di perangkat kapal.');
-        } catch {
-            setPackMsg('Gagal mengunduh (perlu login & koneksi).');
-        } finally {
-            setPackBusy(false);
-            window.setTimeout(() => setPackMsg(null), 6000);
-        }
-    };
+    const [previewDoc, setPreviewDoc] = useState<PreviewDocument | null>(null);
 
     const pos = positionInfo(vessel.last_position_at);
     const activeCrews = crews.filter((c) => c.status === 'aktif').length;
@@ -556,17 +523,6 @@ export default function FleetShow({
 
             {tab === 'dokumen' && (
                 <section className="bt-anim" style={{ animation: `bt-rise 0.45s ${EASE} 150ms both` }}>
-                    <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-white px-4 py-3" style={{ borderColor: '#E3E8F0' }}>
-                        <div className="text-sm" style={{ color: '#5B6474' }}>
-                            <span className="font-medium" style={{ color: '#111827' }}>Berkas Offline (PSC):</span> manifest dokumen aktif + masa berlaku + checksum — diunduh sebelum berlayar agar bisa ditunjukkan saat inspeksi tanpa internet.
-                        </div>
-                        <div className="flex items-center gap-3">
-                            {packMsg && <span className="text-xs font-medium" style={{ color: '#15803D' }}>{packMsg}</span>}
-                            <Button onClick={() => void downloadOfflinePack()} loading={packBusy} icon={<Download size={13} />}>
-                                {packBusy ? 'Menyiapkan…' : 'Unduh Berkas Offline'}
-                            </Button>
-                        </div>
-                    </div>
                     <div className="overflow-hidden rounded-2xl border bg-white shadow-[0_20px_44px_-32px_rgba(17,24,39,0.4)]" style={{ borderColor: '#E3E8F0' }}>
                         {documents.length === 0 ? (
                             <div className="px-6 py-12 text-center" style={{ background: 'rgba(245,247,250,0.4)' }}>
@@ -589,6 +545,7 @@ export default function FleetShow({
                                         <th className="px-4 py-3 text-left font-mono text-[10px] font-medium uppercase tracking-[0.16em]" style={{ color: '#5B6474' }}>Nomor</th>
                                         <th className="px-4 py-3 text-left font-mono text-[10px] font-medium uppercase tracking-[0.16em]" style={{ color: '#5B6474' }}>Berlaku s/d</th>
                                         <th className="px-4 py-3 text-left font-mono text-[10px] font-medium uppercase tracking-[0.16em]" style={{ color: '#5B6474' }}>Status</th>
+                                        <th className="px-4 py-3 text-center font-mono text-[10px] font-medium uppercase tracking-[0.16em]" style={{ color: '#5B6474' }}>Preview</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -632,6 +589,31 @@ export default function FleetShow({
                                                     <Badge tone={VERIF_TONES[row.verification_status] ?? 'neutral'}>
                                                         {VERIFICATION_STATUS_LABELS[row.verification_status] ?? row.verification_status}
                                                     </Badge>
+                                                </td>
+                                                <td className="px-4 py-3.5 text-center align-middle">
+                                                    <Button
+                                                        size="small"
+                                                        type="text"
+                                                        icon={<Eye size={16} />}
+                                                        aria-label={`Pratinjau ${row.document_name}`}
+                                                        title="Pratinjau dokumen"
+                                                        onClick={() => setPreviewDoc({
+                                                            id: row.id,
+                                                            document_name: row.document_name,
+                                                            document_number: row.document_number,
+                                                            category_name: row.category_name,
+                                                            group_code: row.group_code,
+                                                            owner_name: row.owner_name,
+                                                            issue_date: row.issue_date,
+                                                            source_type: row.source_type,
+                                                            file_name: row.file_name,
+                                                            file_mime: row.file_mime,
+                                                            file_extension: row.file_extension,
+                                                            file_size: row.file_size,
+                                                            file_exists: row.file_exists,
+                                                            preview_kind: row.preview_kind,
+                                                        })}
+                                                    />
                                                 </td>
                                             </tr>
                                         );
@@ -972,6 +954,12 @@ export default function FleetShow({
                     </div>
                 </section>
             )}
+
+            <DocumentPreviewModal
+                show={Boolean(previewDoc)}
+                document={previewDoc}
+                onClose={() => setPreviewDoc(null)}
+            />
         </AuthenticatedLayout>
     );
 }

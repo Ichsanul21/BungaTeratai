@@ -45,6 +45,7 @@
         .wm-row { position: absolute; white-space: nowrap; font-size: 7.5pt; letter-spacing: 0.6px; }
         .wm-item { margin-right: 12mm; }
     </style>
+    @stack('styles')
 </head>
 <body>
     <div class="kop">

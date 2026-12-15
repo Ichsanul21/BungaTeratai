@@ -20,7 +20,7 @@ use InvalidArgumentException;
 
 /**
  * Alur status perjalanan (13 status) + checklist dinamis + approval internal.
- * Status kesiapan = indikator INTERNAL — bukan persetujuan otoritas.
+ * Status kesiapan = indikator INTERNAL - bukan persetujuan otoritas.
  */
 class VoyageWorkflowService
 {
@@ -179,7 +179,7 @@ class VoyageWorkflowService
             }
 
             if ($to === VoyageStatus::ReadyForDeparture->value) {
-                // Gate awak kapal (materi CREWING: TABLE CREW 11 jabatan) —
+                // Gate awak kapal (materi CREWING: TABLE CREW 11 jabatan) -
                 // berlaku utk tugboat (TB/Tata) & KM Prince Soya (yang punya
                 // komposisi wajib di materi); tongkang & kapal lain dikecualikan.
                 // warning + override dengan alasan (tercatat di voyage_events).
@@ -191,14 +191,14 @@ class VoyageWorkflowService
                         $missing = implode(', ', array_map(fn ($m) => $m['label'].' ×'.$m['need'], $readiness['missing']));
                         if ($cleanReason === '') {
                             throw new InvalidArgumentException(
-                                "Kesiapan awak kapal belum lengkap ({$readiness['percent']}% — kurang: {$missing}). ".
+                                "Kesiapan awak kapal belum lengkap ({$readiness['percent']}% - kurang: {$missing}). ".
                                 'Isi alasan override pada perubahan status untuk melanjutkan.'
                             );
                         }
                         $this->recordEvent(
                             $voyage,
                             VoyageEventType::StatusChanged,
-                            "Override kesiapan awak kapal ({$readiness['percent']}%): {$cleanReason} — belum lengkap: {$missing}"
+                            "Override kesiapan awak kapal ({$readiness['percent']}%): {$cleanReason} - belum lengkap: {$missing}"
                         );
                     }
                 }
@@ -308,7 +308,7 @@ class VoyageWorkflowService
         $this->recordEvent(
             $voyage,
             $status === ApprovalStatus::Approved->value ? VoyageEventType::InternalApproved : VoyageEventType::Revision,
-            'Persetujuan internal: '.$status.($comment ? " — {$comment}" : ''),
+            'Persetujuan internal: '.$status.($comment ? " - {$comment}" : ''),
         );
 
         if ($status !== ApprovalStatus::Approved->value) {
@@ -318,7 +318,7 @@ class VoyageWorkflowService
         return $approval;
     }
 
-    /** Catat persetujuan eksternal — hanya dengan bukti lampiran sah. */
+    /** Catat persetujuan eksternal - hanya dengan bukti lampiran sah. */
     public function confirmExternalApproval(Voyage $voyage, ?UploadedFile $evidence, string $sourceNote): void
     {
         if (! $evidence) {

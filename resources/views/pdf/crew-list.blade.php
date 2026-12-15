@@ -39,12 +39,12 @@
                     <td>{{ $i + 1 }}</td>
                     <td>{{ $row['name'] }}</td>
                     <td>{{ $row['rank'] }}</td>
-                    <td>{{ $row['buku_no'] ?? '—' }}</td>
-                    <td>{{ $row['buku_exp'] ?? '—' }}</td>
-                    <td>{{ $row['no_pkl'] ?? '—' }}</td>
-                    <td>{{ $row['ant'] ?? '—' }}</td>
-                    <td>{{ $row['seafarer_code'] ?? '—' }}</td>
-                    <td>{{ $row['sign_on'] ?? '—' }}</td>
+                    <td>{{ $row['buku_no'] ?? '-' }}</td>
+                    <td>{{ $row['buku_exp'] ?? '-' }}</td>
+                    <td>{{ $row['no_pkl'] ?? '-' }}</td>
+                    <td>{{ $row['ant'] ?? '-' }}</td>
+                    <td>{{ $row['seafarer_code'] ?? '-' }}</td>
+                    <td>{{ $row['sign_on'] ?? '-' }}</td>
                 </tr>
             @empty
                 <tr><td colspan="9" style="text-align:center;">Belum ada awak terdaftar untuk kapal ini.</td></tr>

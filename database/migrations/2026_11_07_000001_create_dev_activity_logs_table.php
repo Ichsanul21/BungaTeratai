@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Jejak aktivitas akun developer — TERPISAH dari audit_logs milik klien.
+ * Jejak aktivitas akun developer - TERPISAH dari audit_logs milik klien.
  *
  * Alasan: akun developer memegang seluruh izin (termasuk melihat data
  * sensitif) dan sengaja tidak mengotori Jejak Audit operasional. Jejaknya

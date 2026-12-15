@@ -81,7 +81,7 @@ class DeveloperController extends Controller
         }
     }
 
-    /** Aksi data berat — sengaja butuh konfirmasi teks. */
+    /** Aksi data berat - sengaja butuh konfirmasi teks. */
     public function dataAction(Request $request)
     {
         $data = $request->validate([
@@ -327,7 +327,7 @@ class DeveloperController extends Controller
             $handle = fopen($path, 'rb');
 
             if ($handle !== false) {
-                // Baca maksimal 1 MB terakhir — log bisa ratusan MB.
+                // Baca maksimal 1 MB terakhir - log bisa ratusan MB.
                 $offset = max(0, $size - 1024 * 1024);
                 fseek($handle, $offset);
                 $chunk = (string) stream_get_contents($handle);

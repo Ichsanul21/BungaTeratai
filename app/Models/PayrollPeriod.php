@@ -8,6 +8,9 @@ class PayrollPeriod extends Model
 {
     protected $guarded = [];
 
+    protected $casts = [
+        'posted_at' => 'datetime',
+    ];
 
     public function entries()
     {

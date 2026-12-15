@@ -18,6 +18,9 @@ class JournalService
      */
     public function post(array $lines, string $memo, ?string $sourceType = null, ?int $sourceId = null, ?string $date = null): JournalEntry
     {
+        if (\App\Models\PeriodClosure::isLocked($date)) {
+            throw new InvalidArgumentException('Periode '.substr((string) ($date ?: now()->toDateString()), 0, 7).' sudah ditutup (tutup buku) - transaksi jurnal tidak dapat ditambah/diubah. Tanggal transaksi: '.($date ?: now()->toDateString()));
+        }
         $debit = 0.0;
         $credit = 0.0;
         $resolved = [];

@@ -63,55 +63,15 @@ class DocumentGeneratorService
         array $extra = [],
         ?int $ownerCrewId = null,
     ): array {
-        $template = DocumentTemplate::where('code', $templateCode)->first();
-        $kode = strtoupper(str_replace(['-', ' '], '', substr($templateCode, 0, 6)));
-        $year = now()->year;
-        $seq = Document::where('source_type', 'terbitan')
-            ->where('template_id', $template?->id)
-            ->whereYear('created_at', $year)
-            ->count() + 1;
-
-        $document = Document::create([
-            'document_name' => $documentName,
-            'category_id' => $extra['category_id'] ?? \App\Models\DocumentCategory::where('group_code', 'E')->value('id'),
-            'document_number' => $extra['document_number'] ?? null,
-            'owner_type' => $ownerCrewId ? 'crew' : ($ownerVesselId ? 'vessel' : 'company'),
-            'owner_id' => $ownerCrewId ?: $ownerVesselId,
-            'source_type' => 'terbitan',
-            'template_id' => $template?->id,
-            'archive_number' => sprintf('ARS/%s/%d/%03d', $kode, $year, $seq),
-            'period' => now()->format('Y-m'),
-            'issue_date' => now()->toDateString(),
-            'has_expiry' => false,
-            'verification_status' => 'verified',
-            'uploaded_by' => auth()->id(),
-            'responsible_person' => auth()->user()?->name,
-            'archive_location' => 'Terbitan sistem (otomatis)',
-            ...collect($extra)->only(['notes'])->all(),
-        ]);
-
-        $docVersion = DocumentVersion::create([
-            'document_id' => $document->id,
-            'version_number' => 1,
-            'file_path' => $binaryPath,
-            'file_mime' => 'application/pdf',
-            'file_size' => (int) @filesize(Storage::disk('local')->path($binaryPath)),
-            'uploaded_at' => now(),
-            'uploaded_by' => auth()->id(),
-            'revision_notes' => 'Diterbitkan oleh sistem',
-        ]);
-        $document->update(['current_version_id' => $docVersion->id, 'file_path' => $binaryPath]);
-
-        if ($voyage) {
-            $document->voyages()->attach($voyage->id);
-        }
-
-        \App\Services\AuditService::log('document_issued', 'document', $document->id, null, [
-            'template' => $templateCode,
-            'number' => $document->document_number,
-        ], "Dokumen terbit: {$documentName}");
-
-        return ['document' => $document, 'path' => $binaryPath];
+        return app(\App\Services\DocumentArchiveService::class)->archiveGeneratedPdf(
+            $templateCode,
+            $documentName,
+            $binaryPath,
+            $voyage,
+            $ownerVesselId,
+            $extra,
+            $ownerCrewId,
+        );
     }
 
     public function storePdf($pdf, string $filename): string
@@ -235,19 +195,37 @@ class DocumentGeneratorService
         return $archived;
     }
 
-    /** Invoice keuangan (berkop) - dari modul Keuangan. */
-    public function generateFinanceInvoice(Invoice $invoice): string
+    /** Invoice keuangan (berkop) - dari modul Keuangan, otomatis terarsip di Document Center. */
+    public function generateFinanceInvoice(Invoice $invoice): array
     {
-        $invoice->load(['customer', 'items']);
+        $invoice->load(['customer', 'items', 'voyage']);
         $pdf = Pdf::loadView('pdf.finance-invoice', [
             'invoice' => $invoice,
             'lh' => $this->letterhead(),
         ])->setPaper('a4');
 
-        $path = 'documents/INVOICE-'.preg_replace('/[^A-Za-z0-9]/', '', $invoice->number).'.pdf';
-        Storage::disk('local')->put($path, $pdf->output());
+        $filename = 'INVOICE-'.preg_replace('/[^A-Za-z0-9]/', '', $invoice->number).'.pdf';
+        $path = $this->storePdf($pdf, $filename);
 
-        return $path;
+        $ownerVesselId = $invoice->vessel_id ?: $invoice->voyage?->vessel_id;
+
+        $archived = $this->archiveGeneratedPdf(
+            'INV_FINANCE',
+            'Invoice '.$invoice->number,
+            $path,
+            $invoice->voyage,
+            $ownerVesselId,
+            [
+                'document_number' => $invoice->number,
+                'category_id' => \App\Models\DocumentCategory::where('group_code', 'A')->value('id')
+                    ?? \App\Models\DocumentCategory::where('group_code', 'E')->value('id'),
+                'notes' => 'Invoice keuangan '.$invoice->number.' ('.$invoice->customer?->name.')',
+            ],
+        );
+
+        app(\App\Services\DocumentArchiveService::class)->link($archived['document'], 'invoice', $invoice->id);
+
+        return $archived;
     }
 
     /** Surat umum (kop + tujuan + perihal + body). */
@@ -280,7 +258,7 @@ class DocumentGeneratorService
 
     // ============ CREWING (materi CREWING) ============
 
-    /** Crew List per kapal — format materi (GRT, bendera, pemilik, buku pelaut, PKL, ANT, sign on). */
+    /** Crew List per kapal - format materi (GRT, bendera, pemilik, buku pelaut, PKL, ANT, sign on). */
     public function generateCrewList(\App\Models\Vessel $vessel): array
     {
         $rows = \App\Models\CrewAssignment::with('crew')
@@ -295,7 +273,7 @@ class DocumentGeneratorService
                     ->first();
 
                 return [
-                    'name' => $crew?->name ?? '—',
+                    'name' => $crew?->name ?? '-',
                     'rank' => $a->role,
                     'buku_no' => $book?->number ?? $crew?->buku_no ?? null,
                     'buku_exp' => $book?->expiry_date?->format('d/m/Y') ?? null,
@@ -328,7 +306,7 @@ class DocumentGeneratorService
     }
 
     /**
-     * Register Hours of Rest 1 bulan (MLC 2006) utk 1 awak — cetak PSC.
+     * Register Hours of Rest 1 bulan (MLC 2006) utk 1 awak - cetak PSC.
      * Laporan periodik: TANPA nomor terbit & tanpa arsip (selalu bisa dicetak ulang).
      */
     public function generateHorRegister(\App\Models\Crew $crew, string $month): array
@@ -391,7 +369,7 @@ class DocumentGeneratorService
         return ['path' => $path, 'rows' => $rows, 'weekly' => $weekly];
     }
 
-    /** Surat Pemberhentian Awak Kapal (MUTASI OFF) — materi CREWING/MUT OFF. */
+    /** Surat Pemberhentian Awak Kapal (MUTASI OFF) - materi CREWING/MUT OFF. */
     public function generateCrewMutasiOff(\App\Models\CrewMovement $movement): array
     {
         $movement->load(['crew', 'vessel', 'replacementCrew']);
@@ -409,7 +387,7 @@ class DocumentGeneratorService
 
         $path = $this->storePdf($pdf, 'MUTASI-OFF-'.preg_replace('/[^A-Za-z0-9]/', '', $movement->no_surat ?? 'X').'.pdf');
 
-        return $this->archiveGeneratedPdf(
+        $archived = $this->archiveGeneratedPdf(
             'OFF_CREW',
             'Surat Pemberhentian AWAK KAPAL (MUTASI OFF) '.($movement->no_surat ?? ''),
             $path,
@@ -419,9 +397,13 @@ class DocumentGeneratorService
                 'category_id' => \App\Models\DocumentCategory::where('group_code', 'D')->value('id')],
             $movement->crew_id,
         );
+
+        $movement->update(['document_id' => $archived['document']->id]);
+
+        return $archived;
     }
 
-    /** Surat Permohonan Sijil ON/OFF ke Kesyahbandaran Kelas I Samarinda — materi S. PERMOHONAN ON. */
+    /** Surat Permohonan Sijil ON/OFF ke Kesyahbandaran Kelas I Samarinda - materi S. PERMOHONAN ON. */
     public function generateSijilRequest(\App\Models\SijilRequest $sijil): array
     {
         if (! $sijil->no_surat) {
@@ -468,7 +450,7 @@ class DocumentGeneratorService
         return $archived;
     }
 
-    /** Surat Kadet ON (Prala) / OFF (selesai PK) — materi Format crew ON OFF kadet. */
+    /** Surat Kadet ON (Prala) / OFF (selesai PK) - materi Format crew ON OFF kadet. */
     public function generateKadetLetter(\App\Models\CrewMovement $movement, string $kind): array
     {
         $movement->load(['crew', 'vessel']);
@@ -500,10 +482,12 @@ class DocumentGeneratorService
             $movement->crew_id,
         );
 
+        $movement->update(['document_id' => $archived['document']->id]);
+
         return $archived;
     }
 
-    /** Surat Kuasa PKL (Direktur H. Syarif) — materi S. KUASA PKL. */
+    /** Surat Kuasa PKL (Direktur H. Syarif) - materi S. KUASA PKL. */
     public function generateKuasaPkl(array $data): array
     {
         $vesselName = $data['vessel_name'] ?? '';
@@ -519,8 +503,8 @@ class DocumentGeneratorService
             'place' => 'Samarinda',
             'attorney' => $data['attorney'] ?? 'H. Ariyanto',
             'attorneyTitle' => $data['attorney_title'] ?? 'Kepala Operasional',
-            'crewName' => $data['crew_name'] ?? '—',
-            'vesselName' => $vesselName ?: '—',
+            'crewName' => $data['crew_name'] ?? '-',
+            'vesselName' => $vesselName ?: '-',
             'lh' => $this->letterhead(),
         ])->setPaper('a4');
 

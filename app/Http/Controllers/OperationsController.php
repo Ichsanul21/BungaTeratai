@@ -51,7 +51,7 @@ class OperationsController extends Controller
     }
 
     /**
-     * Data utk tab "Laporan Kapal" — form pelaporan onboard yang dikirim
+     * Data utk tab "Laporan Kapal" - form pelaporan onboard yang dikirim
      * lewat mesin sinkronisasi (/api/sync/push), jalan online ATAU offline.
      * Otoritas tiap domain ditegakkan server-side (SyncService).
      */

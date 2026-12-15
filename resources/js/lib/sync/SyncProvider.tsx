@@ -23,7 +23,7 @@ const SyncContext = createContext<SyncContextValue | null>(null);
  * Pasang mesin sinkronisasi + jembatan realtime di seluruh aplikasi:
  * - start() sekali per sesi (listener online/offline + interval pull).
  * - Reverb (bila aktif): tiap event ".data-changed" -> pull delta + reload
- *   halaman terkini (debounce) — inilah "perubahan serentak antar perangkat".
+ *   halaman terkini (debounce) - inilah "perubahan serentak antar perangkat".
  * - router.on('success') mereset hint notifikasi (badge sudah di-refresh server).
  */
 export function SyncProvider({ children }: { children: ReactNode }) {
@@ -52,7 +52,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
             if (reloadTimer) clearTimeout(reloadTimer);
             reloadTimer = setTimeout(() => {
                 // reload() Inertia v2 selalu preserve state & scroll (ReloadOptions
-                // sengaja tidak punya opsi itu) — aman walui form sedang terbuka.
+                // sengaja tidak punya opsi itu) - aman walui form sedang terbuka.
                 router.reload();
             }, 800);
         };

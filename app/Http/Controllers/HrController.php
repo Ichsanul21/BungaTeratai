@@ -5,13 +5,18 @@ namespace App\Http\Controllers;
 use App\Enums\CrewMovementType;
 use App\Enums\CrewOffReason;
 use App\Enums\CrewRank;
+use App\Models\Attendance;
 use App\Models\Crew;
 use App\Models\CrewAssignment;
 use App\Models\CrewCertificate;
 use App\Models\CrewMovement;
+use App\Models\EmployeeLetter;
 use App\Models\HoursOfRestLog;
+use App\Models\LeaveRequest;
 use App\Models\OfficeEmployee;
+use App\Models\Setting;
 use App\Models\SijilRequest;
+use App\Models\Training;
 use App\Services\AuditService;
 use App\Services\CrewComplianceService;
 use App\Services\Generators\DocumentGeneratorService;
@@ -43,8 +48,26 @@ class HrController extends Controller
                     'department' => $e->department,
                     'join_date' => $e->join_date,
                     'status' => $e->status,
+                    'employment_type' => $e->employment_type ?? 'PKWTT',
+                    'wage_type' => $e->wage_type ?? 'Bulanan',
+                    'ptkp_status' => $e->ptkp_status ?? 'TK/0',
+                    'dependents' => (int) ($e->dependents ?? 0),
                     'base_salary' => $e->base_salary,
                     'allowances' => $e->allowances,
+                    'birth_date' => $e->birth_date?->toDateString(),
+                    'gender' => $e->gender,
+                    'marital' => $e->marital,
+                    'education' => $e->education,
+                    'contract_end' => $e->contract_end?->toDateString(),
+                    'last_contract_no' => $e->last_contract_no,
+                    'last_contract_start' => $e->last_contract_start?->toDateString(),
+                    'partner_contract_no' => $e->partner_contract_no,
+                    'partner_name' => $e->partner_name,
+                    'work_start' => $e->work_start,
+                    'work_end' => $e->work_end,
+                    'phone' => $e->phone,
+                    'address' => $e->address,
+                    'bank_account' => $e->bank_account,
                 ]),
             ]);
         }
@@ -58,8 +81,8 @@ class HrController extends Controller
                         'id' => $m->id,
                         'type' => $m->type,
                         'type_label' => CrewMovementType::tryFrom($m->type)?->label() ?? $m->type,
-                        'crew_name' => $m->crew?->name ?? '—',
-                        'vessel_name' => $m->vessel?->vessel_name ?? '—',
+                        'crew_name' => $m->crew?->name ?? '-',
+                        'vessel_name' => $m->vessel?->vessel_name ?? '-',
                         'role' => $m->role,
                         'movement_date' => $m->movement_date?->toDateString(),
                         'reason' => $m->reason,
@@ -104,6 +127,89 @@ class HrController extends Controller
             ]);
         }
 
+        if (in_array($tab, ['cuti', 'training', 'letters'], true)) {
+            $employees = $this->allPeopleOptions();
+            $names = collect($employees)->keyBy('key')->map(fn ($p) => $p['name']);
+            $jatah = (int) (Setting::where('key', 'CUTI_JATAH')->value('value') ?: 12);
+
+            if ($tab === 'cuti') {
+                $leaves = LeaveRequest::orderByDesc('from_date')->orderByDesc('id')->limit(300)->get();
+                $used = LeaveRequest::where('type', 'Tahunan')->whereIn('status', ['Disetujui', 'Disetujui Atasan'])
+                    ->get()->groupBy(fn ($l) => $l->employee_type.':'.$l->employee_id)
+                    ->map(fn ($rows) => (int) $rows->sum('days'));
+
+                return Inertia::render('Hr/Index', [
+                    'tab' => $tab,
+                    'employees' => $employees,
+                    'leaveRequests' => $leaves->map(fn (LeaveRequest $l) => [
+                        'id' => $l->id,
+                        'employee_key' => $l->employee_type.':'.$l->employee_id,
+                        'employee_name' => $names[$l->employee_type.':'.$l->employee_id] ?? '-',
+                        'employee_type' => $l->employee_type,
+                        'employee_id' => $l->employee_id,
+                        'type' => $l->type,
+                        'from_date' => $l->from_date?->toDateString(),
+                        'to_date' => $l->to_date?->toDateString(),
+                        'days' => (int) $l->days,
+                        'status' => $l->status,
+                        'note' => $l->note,
+                        'file_url' => $l->file_url,
+                        'supervisor_approved_by' => $l->supervisor_approved_by,
+                        'supervisor_approved_at' => $l->supervisor_approved_at?->toDateString(),
+                        'approved_by' => $l->approved_by,
+                        'approved_at' => $l->approved_at?->toDateString(),
+                    ]),
+                    'leaveBalances' => collect($employees)->mapWithKeys(fn ($p) => [
+                        $p['key'] => [
+                            'jatah' => $jatah,
+                            'terpakai' => (int) ($used[$p['key']] ?? 0),
+                            'sisa' => max(0, $jatah - (int) ($used[$p['key']] ?? 0)),
+                        ],
+                    ]),
+                    'leaveTypes' => ['Tahunan', 'Sakit', 'Izin', 'Melahirkan', 'Cuti Besar', 'Unpaid'],
+                    'cutiJatah' => $jatah,
+                    'canManage' => Gate::allows('menu.hr'),
+                ]);
+            }
+
+            if ($tab === 'training') {
+                return Inertia::render('Hr/Index', [
+                    'tab' => $tab,
+                    'employees' => $employees,
+                    'trainings' => Training::orderByDesc('date')->limit(200)->get()->map(fn (Training $t) => [
+                        'id' => $t->id,
+                        'title' => $t->title,
+                        'date' => $t->date?->toDateString(),
+                        'provider' => $t->provider,
+                        'participants' => $t->participants ?? [],
+                        'participant_names' => collect($t->participants ?? [])->map(fn ($k) => $names[$k] ?? $k)->values(),
+                        'status' => $t->status,
+                        'notes' => $t->notes,
+                    ]),
+                    'canManage' => Gate::allows('menu.hr'),
+                ]);
+            }
+
+            return Inertia::render('Hr/Index', [
+                'tab' => 'letters',
+                'employees' => $employees,
+                'letters' => EmployeeLetter::orderByDesc('tanggal')->orderByDesc('id')->limit(200)->get()->map(fn (EmployeeLetter $l) => [
+                    'id' => $l->id,
+                    'employee_key' => $l->employee_type.':'.$l->employee_id,
+                    'employee_name' => $names[$l->employee_type.':'.$l->employee_id] ?? '-',
+                    'jenis' => $l->jenis,
+                    'doc_no' => $l->doc_no,
+                    'contract_no' => $l->contract_no,
+                    'contract_start' => $l->contract_start?->toDateString(),
+                    'contract_end' => $l->contract_end?->toDateString(),
+                    'tanggal' => $l->tanggal?->toDateString(),
+                    'isi' => $l->isi,
+                ]),
+                'letterTypes' => ['Kontrak Baru', 'Perpanjang Kontrak', 'SP 1', 'SP 2', 'SP 3', 'Pemutusan Hubungan Kerja (PHK)', 'Surat Pengalaman Kerja', 'Surat Keterangan Bekerja', 'Mutasi'],
+                'canManage' => Gate::allows('menu.hr'),
+            ]);
+        }
+
         if ($tab === 'hor') {
             Gate::authorize('hor.view');
 
@@ -122,7 +228,7 @@ class HrController extends Controller
                     'id' => $l->id,
                     'client_uuid' => $l->client_uuid,
                     'crew_id' => $l->crew_id,
-                    'crew_name' => $l->crew?->name ?? '—',
+                    'crew_name' => $l->crew?->name ?? '-',
                     'crew_rank' => $l->crew?->rank,
                     'voyage_id' => $l->voyage_id,
                     'log_date' => $l->log_date->toDateString(),
@@ -197,6 +303,16 @@ class HrController extends Controller
             'rank' => $c->rank,
             'rank_label' => CrewRank::tryFrom($c->rank)?->label() ?? $c->rank,
             'base_salary' => $c->base_salary,
+            'allowances' => (float) ($c->allowances ?? 0),
+            'employment_type' => $c->employment_type ?? 'PKWT',
+            'wage_type' => $c->wage_type ?? 'Bulanan',
+            'ptkp_status' => $c->ptkp_status ?? 'TK/0',
+            'dependents' => (int) ($c->dependents ?? 0),
+            'contract_end' => $c->contract_end?->toDateString(),
+            'marital' => $c->marital,
+            'education' => $c->education,
+            'work_start' => $c->work_start,
+            'work_end' => $c->work_end,
             'status' => $c->status,
             'certificates' => $c->certificates->map(fn ($cert) => [
                 'id' => $cert->id,
@@ -217,6 +333,36 @@ class HrController extends Controller
                 'status' => $a->status,
             ]),
         ];
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function allPeopleOptions(): array
+    {
+        $crew = Crew::orderBy('name')->get()->map(fn (Crew $c) => [
+            'key' => 'abk:'.$c->id,
+            'type' => 'abk',
+            'id' => $c->id,
+            'name' => $c->name,
+            'category' => 'ABK / Awak Kapal',
+            'role' => CrewRank::tryFrom($c->rank)?->label() ?? $c->rank,
+            'employment_type' => $c->employment_type ?? 'PKWT',
+            'wage_type' => $c->wage_type ?? 'Bulanan',
+            'status' => $c->status,
+        ]);
+
+        $employees = OfficeEmployee::orderBy('name')->get()->map(fn (OfficeEmployee $e) => [
+            'key' => 'karyawan:'.$e->id,
+            'type' => 'karyawan',
+            'id' => $e->id,
+            'name' => $e->name,
+            'category' => 'Karyawan Kantor',
+            'role' => $e->position,
+            'employment_type' => $e->employment_type ?? 'PKWTT',
+            'wage_type' => $e->wage_type ?? 'Bulanan',
+            'status' => $e->status,
+        ]);
+
+        return $crew->concat($employees)->values()->all();
     }
 
     /** @return array<int, array{value:string,label:string}> */
@@ -255,6 +401,16 @@ class HrController extends Controller
             'is_blacklist' => ['nullable', 'boolean'],
             'rank' => ['required', 'in:'.implode(',', CrewRank::values())],
             'base_salary' => ['required', 'numeric', 'min:0'],
+            'allowances' => ['nullable', 'numeric', 'min:0'],
+            'employment_type' => ['nullable', 'in:PKWT,PKWTT'],
+            'ptkp_status' => ['nullable', 'string', 'max:10'],
+            'dependents' => ['nullable', 'integer', 'min:0', 'max:10'],
+            'contract_end' => ['nullable', 'date'],
+            'wage_type' => ['nullable', 'in:Bulanan,Harian'],
+            'marital' => ['nullable', 'string', 'max:10'],
+            'education' => ['nullable', 'string', 'max:30'],
+            'work_start' => ['nullable', 'date_format:H:i'],
+            'work_end' => ['nullable', 'date_format:H:i'],
             'status' => ['required', 'in:aktif,cuti,selesai'],
             'vessel_id' => ['nullable', 'exists:vessels,id'],
             'assignment_role' => ['nullable', 'string', 'max:60'],
@@ -317,8 +473,26 @@ class HrController extends Controller
             'department' => ['nullable', 'string', 'max:80'],
             'join_date' => ['nullable', 'date'],
             'status' => ['required', 'in:aktif,keluar'],
+            'employment_type' => ['nullable', 'in:PKWT,PKWTT'],
+            'ptkp_status' => ['nullable', 'string', 'max:10'],
+            'dependents' => ['nullable', 'integer', 'min:0', 'max:10'],
             'base_salary' => ['required', 'numeric', 'min:0'],
             'allowances' => ['nullable', 'numeric', 'min:0'],
+            'wage_type' => ['nullable', 'in:Bulanan,Harian'],
+            'birth_date' => ['nullable', 'date'],
+            'gender' => ['nullable', 'in:L,P'],
+            'marital' => ['nullable', 'string', 'max:10'],
+            'education' => ['nullable', 'string', 'max:30'],
+            'contract_end' => ['nullable', 'date'],
+            'last_contract_no' => ['nullable', 'string', 'max:80'],
+            'last_contract_start' => ['nullable', 'date'],
+            'partner_contract_no' => ['nullable', 'string', 'max:80'],
+            'partner_name' => ['nullable', 'string', 'max:120'],
+            'work_start' => ['nullable', 'date_format:H:i'],
+            'work_end' => ['nullable', 'date_format:H:i'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'bank_account' => ['nullable', 'string', 'max:60'],
         ]);
 
         $employee = OfficeEmployee::create($data);
@@ -360,6 +534,16 @@ class HrController extends Controller
             'is_blacklist' => ['nullable', 'boolean'],
             'rank' => ['required', 'in:'.implode(',', CrewRank::values())],
             'base_salary' => ['required', 'numeric', 'min:0'],
+            'allowances' => ['nullable', 'numeric', 'min:0'],
+            'employment_type' => ['nullable', 'in:PKWT,PKWTT'],
+            'ptkp_status' => ['nullable', 'string', 'max:10'],
+            'dependents' => ['nullable', 'integer', 'min:0', 'max:10'],
+            'contract_end' => ['nullable', 'date'],
+            'wage_type' => ['nullable', 'in:Bulanan,Harian'],
+            'marital' => ['nullable', 'string', 'max:10'],
+            'education' => ['nullable', 'string', 'max:30'],
+            'work_start' => ['nullable', 'date_format:H:i'],
+            'work_end' => ['nullable', 'date_format:H:i'],
             'status' => ['required', 'in:aktif,cuti,selesai'],
         ]);
 
@@ -490,8 +674,26 @@ class HrController extends Controller
             'department' => ['nullable', 'string', 'max:80'],
             'join_date' => ['nullable', 'date'],
             'status' => ['required', 'in:aktif,keluar'],
+            'employment_type' => ['nullable', 'in:PKWT,PKWTT'],
+            'ptkp_status' => ['nullable', 'string', 'max:10'],
+            'dependents' => ['nullable', 'integer', 'min:0', 'max:10'],
             'base_salary' => ['required', 'numeric', 'min:0'],
             'allowances' => ['nullable', 'numeric', 'min:0'],
+            'wage_type' => ['nullable', 'in:Bulanan,Harian'],
+            'birth_date' => ['nullable', 'date'],
+            'gender' => ['nullable', 'in:L,P'],
+            'marital' => ['nullable', 'string', 'max:10'],
+            'education' => ['nullable', 'string', 'max:30'],
+            'contract_end' => ['nullable', 'date'],
+            'last_contract_no' => ['nullable', 'string', 'max:80'],
+            'last_contract_start' => ['nullable', 'date'],
+            'partner_contract_no' => ['nullable', 'string', 'max:80'],
+            'partner_name' => ['nullable', 'string', 'max:120'],
+            'work_start' => ['nullable', 'date_format:H:i'],
+            'work_end' => ['nullable', 'date_format:H:i'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'bank_account' => ['nullable', 'string', 'max:60'],
         ]);
 
         $before = $employee->only(['name', 'position', 'department', 'status', 'base_salary']);
@@ -549,7 +751,7 @@ class HrController extends Controller
         $movementDate = \Carbon\Carbon::parse($data['movement_date']);
         $daysAhead = now()->startOfDay()->diffInDays($movementDate, false);
         $h7Note = ($daysAhead >= 0 && $daysAhead < 7)
-            ? ' Catatan: efektif '.(int) $daysAhead.' hari lagi — di luar prosedur ajukan H-7.'
+            ? ' Catatan: efektif '.(int) $daysAhead.' hari lagi - di luar prosedur ajukan H-7.'
             : '';
 
         DB::transaction(function () use ($data, $crew, $rankLabel, $numbered, $movementDate) {
@@ -574,9 +776,9 @@ class HrController extends Controller
         });
 
         AuditService::log('created', 'crew_movement', $crew->id, null, $data,
-            "Sign OFF {$crew->name} — {$numbered['number']} (".CrewOffReason::from($data['reason'])->label().')');
+            "Sign OFF {$crew->name} - {$numbered['number']} (".CrewOffReason::from($data['reason'])->label().')');
 
-        return back()->with('success', "Sign OFF {$crew->name} tercatat — surat {$numbered['number']}.{$h7Note}");
+        return back()->with('success', "Sign OFF {$crew->name} tercatat - surat {$numbered['number']}.{$h7Note}");
     }
 
     /** Sign ON: buka penempatan baru + warning kelengkapan sertifikat (bukan blokir). */
@@ -704,9 +906,9 @@ class HrController extends Controller
         });
 
         AuditService::log('created', 'crew_movement', $crew->id, null, $data,
-            ucfirst(str_replace('_', ' ', $data['kind']))." {$crew->name} — {$numbered['number']}");
+            ucfirst(str_replace('_', ' ', $data['kind']))." {$crew->name} - {$numbered['number']}");
 
-        return back()->with('success', ($data['kind'] === 'mutasi_kapal' ? 'Mutasi kapal' : 'Mutasi jabatan')." {$crew->name} tercatat — surat {$numbered['number']}.");
+        return back()->with('success', ($data['kind'] === 'mutasi_kapal' ? 'Mutasi kapal' : 'Mutasi jabatan')." {$crew->name} tercatat - surat {$numbered['number']}.");
     }
 
     /** Kadet ON (Prala) / OFF (selesai PK) + nomor surat. */
@@ -760,9 +962,9 @@ class HrController extends Controller
 
         $label = $kind === 'on' ? 'ON (Prala)' : 'OFF (selesai PK)';
         AuditService::log('created', 'crew_movement', $crew->id, null, $data,
-            "Kadet {$label}: {$crew->name} — {$numbered['number']}");
+            "Kadet {$label}: {$crew->name} - {$numbered['number']}");
 
-        return back()->with('success', "Kadet {$label} {$crew->name} tercatat — surat {$numbered['number']}.");
+        return back()->with('success', "Kadet {$label} {$crew->name} tercatat - surat {$numbered['number']}.");
     }
 
     /** Surat Permohonan Sijil ON/OFF multi-crew ke Kesyahbandaran Kelas I Samarinda. */
@@ -796,7 +998,7 @@ class HrController extends Controller
         AuditService::log('created', 'sijil_request', $sijil->id, null, $data,
             'Permohonan sijil '.strtoupper($data['kind'])." {$numbered['number']} (".count($data['crew_ids']).' awak)');
 
-        return back()->with('success', 'Permohonan sijil '.strtoupper($data['kind'])." {$numbered['number']} tercatat (".count($data['crew_ids']).' awak) — cetak suratnya dari tab Register.');
+        return back()->with('success', 'Permohonan sijil '.strtoupper($data['kind'])." {$numbered['number']} tercatat (".count($data['crew_ids']).' awak) - cetak suratnya dari tab Register.');
     }
 
     /** Cetak Crew List per kapal (format materi). */
@@ -860,13 +1062,13 @@ class HrController extends Controller
             $log->id,
             null,
             ['crew_id' => $log->crew_id, 'log_date' => $log->log_date->toDateString(), 'rest_minutes' => $log->total_rest_minutes],
-            'Jam istirahat awak '.($existing ? 'diperbarui' : 'dicatat').' — '.($evaluation['compliant'] ? 'patuh WLR' : 'LANGGAR: '.implode(', ', $evaluation['violations']))
+            'Jam istirahat awak '.($existing ? 'diperbarui' : 'dicatat').' - '.($evaluation['compliant'] ? 'patuh WLR' : 'LANGGAR: '.implode(', ', $evaluation['violations']))
         );
 
         return back()->with(
             'success',
             $evaluation['compliant']
-                ? 'Jam istirahat tercatat — patuh WLR ('.round($evaluation['rest'] / 60, 1).' jam istirahat).'
+                ? 'Jam istirahat tercatat - patuh WLR ('.round($evaluation['rest'] / 60, 1).' jam istirahat).'
                 : 'Tercatat, tapi LANGGAR WLR: '.implode(', ', $evaluation['violations']).'.'
         );
     }
@@ -902,7 +1104,7 @@ class HrController extends Controller
 
         AuditService::log('updated', 'hours_of_rest', $log->id, $before,
             $log->only(['total_rest_minutes', 'is_compliant', 'violations']),
-            'Jam istirahat diperbarui — '.($evaluation['compliant'] ? 'patuh WLR' : 'LANGGAR: '.implode(', ', $evaluation['violations'])));
+            'Jam istirahat diperbarui - '.($evaluation['compliant'] ? 'patuh WLR' : 'LANGGAR: '.implode(', ', $evaluation['violations'])));
 
         return back()->with('success', 'Jam istirahat '.($log->log_date->toDateString()).' diperbarui.');
     }
@@ -918,7 +1120,7 @@ class HrController extends Controller
         return back()->with('success', 'Catatan jam istirahat dihapus.');
     }
 
-    /** Register jam istirahat 1 bulan utk awak — cetak inspeksi PSC (laporan, tanpa nomor). */
+    /** Register jam istirahat 1 bulan utk awak - cetak inspeksi PSC (laporan, tanpa nomor). */
     public function printHorRegister(Request $request, Crew $crew)
     {
         Gate::authorize('hor.view');
@@ -932,5 +1134,312 @@ class HrController extends Controller
             $result['path'],
             preg_replace('/[^A-Za-z0-9._-]+/', '_', 'Hours of Rest '.$crew->name.'-'.$month).'.pdf'
         );
+    }
+
+    // ===== SDM: Cuti & Izin, Training, Surat & Kontrak (mengikuti Galangan SB) =====
+
+    private function ensurePersonExists(string $type, int $id): void
+    {
+        $exists = $type === 'abk' ? Crew::whereKey($id)->exists() : OfficeEmployee::whereKey($id)->exists();
+        abort_unless($exists, 422, 'Pekerja tidak ditemukan.');
+    }
+
+    private function leaveDays(string $from, string $to): int
+    {
+        return (int) (\Carbon\Carbon::parse($from)->diffInDays(\Carbon\Carbon::parse($to)) + 1);
+    }
+
+    private function annualLeaveUsed(string $type, int $id, ?int $excludeId = null): int
+    {
+        return (int) LeaveRequest::where('employee_type', $type)->where('employee_id', $id)
+            ->where('type', 'Tahunan')->whereIn('status', ['Disetujui', 'Disetujui Atasan'])
+            ->when($excludeId, fn ($q) => $q->where('id', '!=', $excludeId))
+            ->sum('days');
+    }
+
+    public function storeLeave(Request $request)
+    {
+        Gate::authorize('menu.hr');
+        $data = $request->validate([
+            'employee_type' => ['required', 'in:abk,karyawan'],
+            'employee_id' => ['required', 'integer'],
+            'type' => ['required', 'in:Tahunan,Sakit,Izin,Melahirkan,Cuti Besar,Unpaid'],
+            'from_date' => ['required', 'date'],
+            'to_date' => ['required', 'date', 'after_or_equal:from_date'],
+            'note' => ['nullable', 'string', 'max:500'],
+            'file_url' => ['nullable', 'string', 'max:255'],
+        ]);
+        $this->ensurePersonExists($data['employee_type'], (int) $data['employee_id']);
+        $days = $this->leaveDays($data['from_date'], $data['to_date']);
+        $overlap = LeaveRequest::where('employee_type', $data['employee_type'])
+            ->where('employee_id', $data['employee_id'])->where('status', '!=', 'Ditolak')
+            ->whereDate('from_date', '<=', $data['to_date'])->whereDate('to_date', '>=', $data['from_date'])->exists();
+        if ($overlap) {
+            return back()->with('error', 'Tanggal cuti/izin bertumpang tindih dengan pengajuan lain yang masih aktif.');
+        }
+        if ($data['type'] === 'Tahunan') {
+            $jatah = (int) (Setting::where('key', 'CUTI_JATAH')->value('value') ?: 12);
+            $used = $this->annualLeaveUsed($data['employee_type'], (int) $data['employee_id']);
+            if ($used + $days > $jatah) {
+                return back()->with('error', "Saldo cuti tahunan tidak cukup (jatah {$jatah}, terpakai {$used}, diminta {$days}).");
+            }
+        }
+        if (in_array($data['type'], ['Sakit', 'Unpaid'], true) && trim((string) ($data['note'] ?? '')) === '') {
+            return back()->with('error', 'Keterangan wajib diisi untuk cuti Sakit atau Unpaid.');
+        }
+
+        $leave = LeaveRequest::create([
+            ...$data,
+            'days' => $days,
+            'status' => 'Diajukan',
+            'created_by' => auth()->id(),
+        ]);
+        AuditService::log('created', 'leave_request', $leave->id, null, $leave->toArray(), "Pengajuan cuti/izin {$days} hari: {$data['type']}");
+
+        return back()->with('success', "Pengajuan cuti/izin {$days} hari tersimpan (menunggu persetujuan).");
+    }
+
+    public function updateLeave(Request $request, LeaveRequest $leave)
+    {
+        Gate::authorize('menu.hr');
+        if (in_array($leave->status, ['Disetujui', 'Ditolak'], true)) {
+            $data = $request->validate([
+                'note' => ['nullable', 'string', 'max:500'],
+                'file_url' => ['nullable', 'string', 'max:255'],
+            ]);
+            $before = $leave->only(['note', 'file_url']);
+            $leave->update($data);
+            AuditService::log('updated', 'leave_request', $leave->id, $before, $data, 'Koreksi catatan cuti');
+
+            return back()->with('success', 'Catatan pengajuan cuti dikoreksi.');
+        }
+
+        $data = $request->validate([
+            'type' => ['required', 'in:Tahunan,Sakit,Izin,Melahirkan,Cuti Besar,Unpaid'],
+            'from_date' => ['required', 'date'],
+            'to_date' => ['required', 'date', 'after_or_equal:from_date'],
+            'note' => ['nullable', 'string', 'max:500'],
+            'file_url' => ['nullable', 'string', 'max:255'],
+        ]);
+        $days = $this->leaveDays($data['from_date'], $data['to_date']);
+        $overlap = LeaveRequest::where('employee_type', $leave->employee_type)
+            ->where('employee_id', $leave->employee_id)->where('id', '!=', $leave->id)
+            ->where('status', '!=', 'Ditolak')
+            ->whereDate('from_date', '<=', $data['to_date'])->whereDate('to_date', '>=', $data['from_date'])->exists();
+        if ($overlap) {
+            return back()->with('error', 'Tanggal cuti/izin bertumpang tindih dengan pengajuan lain.');
+        }
+        if ($data['type'] === 'Tahunan') {
+            $jatah = (int) (Setting::where('key', 'CUTI_JATAH')->value('value') ?: 12);
+            $used = $this->annualLeaveUsed($leave->employee_type, (int) $leave->employee_id, $leave->id);
+            if ($used + $days > $jatah) {
+                return back()->with('error', 'Saldo cuti tahunan tidak cukup.');
+            }
+        }
+        if (in_array($data['type'], ['Sakit', 'Unpaid'], true) && trim((string) ($data['note'] ?? '')) === '') {
+            return back()->with('error', 'Keterangan wajib diisi untuk cuti Sakit atau Unpaid.');
+        }
+        $before = $leave->toArray();
+        $leave->update([...$data, 'days' => $days]);
+        AuditService::log('updated', 'leave_request', $leave->id, $before, $leave->toArray(), 'Pengajuan cuti diperbarui');
+
+        return back()->with('success', 'Pengajuan cuti/izin diperbarui.');
+    }
+
+    public function approveLeave(Request $request, LeaveRequest $leave)
+    {
+        Gate::authorize('menu.hr');
+        $stage = $request->string('stage')->toString();
+        if ($leave->status === 'Ditolak' || $leave->status === 'Disetujui') {
+            return back()->with('error', 'Pengajuan sudah final (disetujui/ditolak).');
+        }
+        $approver = auth()->user()?->name ?? 'Atasan';
+
+        if ($stage === 'atasan') {
+            $leave->update([
+                'status' => 'Disetujui Atasan',
+                'supervisor_approved_by' => $approver,
+                'supervisor_approved_at' => now()->toDateString(),
+            ]);
+            AuditService::log('approved', 'leave_request', $leave->id, ['status' => 'Diajukan'], ['status' => 'Disetujui Atasan'], 'Cuti disetujui atasan');
+
+            return back()->with('success', 'Pengajuan cuti disetujui atasan.');
+        }
+
+        DB::transaction(function () use ($leave, $approver) {
+            $leave->update([
+                'status' => 'Disetujui',
+                'approved_by' => $approver,
+                'approved_at' => now()->toDateString(),
+            ]);
+
+            $attendanceStatus = $leave->type === 'Sakit' ? 'Sakit' : ($leave->type === 'Izin' ? 'Izin' : 'Cuti');
+            $cursor = \Carbon\Carbon::parse($leave->from_date);
+            $end = \Carbon\Carbon::parse($leave->to_date);
+            $synced = 0;
+            while ($cursor->lte($end)) {
+                $dateStr = $cursor->toDateString();
+                $existing = Attendance::where('employee_type', $leave->employee_type)
+                    ->where('employee_id', $leave->employee_id)
+                    ->whereDate('date', $dateStr)->get();
+                if ($existing->isEmpty()) {
+                    Attendance::create([
+                        'employee_type' => $leave->employee_type,
+                        'employee_id' => $leave->employee_id,
+                        'date' => $dateStr,
+                        'shift' => 'Pagi',
+                        'status' => $attendanceStatus,
+                        'check_in' => null,
+                        'check_out' => null,
+                        'overtime' => 0,
+                        'ot_status' => null,
+                        'source' => 'cuti',
+                        'notes' => $leave->note,
+                        'created_by' => auth()->id(),
+                    ]);
+                    $synced++;
+                } else {
+                    foreach ($existing as $row) {
+                        $row->update([
+                            'status' => $attendanceStatus,
+                            'check_in' => null,
+                            'check_out' => null,
+                            'overtime' => 0,
+                            'ot_status' => null,
+                            'notes' => $leave->note,
+                        ]);
+                        $synced++;
+                    }
+                }
+                $cursor->addDay();
+            }
+            if ($synced > 0) {
+                AuditService::log('updated', 'attendance', (int) $leave->id, null, ['leave_id' => $leave->id, 'rows' => $synced], "Sinkron cuti ke absensi ({$synced} baris {$attendanceStatus})");
+            }
+        });
+
+        AuditService::log('approved', 'leave_request', $leave->id, ['status' => $leave->status], ['status' => 'Disetujui'], 'Cuti disetujui final (HRD) & disinkronkan ke absensi');
+
+        return back()->with('success', 'Pengajuan cuti disetujui & disinkronkan ke absensi.');
+    }
+
+    public function rejectLeave(LeaveRequest $leave)
+    {
+        Gate::authorize('menu.hr');
+        if ($leave->status === 'Disetujui') {
+            return back()->with('error', 'Cuti yang sudah disetujui final tidak dapat ditolak.');
+        }
+        $before = $leave->status;
+        $leave->update(['status' => 'Ditolak']);
+        AuditService::log('rejected', 'leave_request', $leave->id, ['status' => $before], ['status' => 'Ditolak'], 'Pengajuan cuti ditolak');
+
+        return back()->with('success', 'Pengajuan cuti ditolak.');
+    }
+
+    public function deleteLeave(LeaveRequest $leave)
+    {
+        Gate::authorize('menu.hr');
+        AuditService::log('deleted', 'leave_request', $leave->id, $leave->toArray(), null, 'Pengajuan cuti dihapus');
+        $leave->delete();
+
+        return back()->with('success', 'Pengajuan cuti dihapus.');
+    }
+
+    public function storeTraining(Request $request)
+    {
+        Gate::authorize('menu.hr');
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:160'],
+            'date' => ['required', 'date'],
+            'provider' => ['nullable', 'string', 'max:160'],
+            'participants' => ['required', 'array', 'min:1'],
+            'participants.*' => ['string'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+        $training = Training::create([
+            ...$data,
+            'provider' => $data['provider'] ?? '-',
+            'status' => 'Terjadwal',
+            'created_by' => auth()->id(),
+        ]);
+        AuditService::log('created', 'training', $training->id, null, $data, "Training dijadwalkan: {$training->title}");
+
+        return back()->with('success', "Training {$training->title} dijadwalkan.");
+    }
+
+    public function updateTraining(Request $request, Training $training)
+    {
+        Gate::authorize('menu.hr');
+        $data = $request->validate([
+            'status' => ['required', 'in:Terjadwal,Selesai,Dibatalkan'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+        $before = $training->only(['status', 'notes']);
+        $training->update($data);
+        AuditService::log('updated', 'training', $training->id, $before, $data, "Status training {$training->title} diperbarui");
+
+        return back()->with('success', "Training {$training->title} diperbarui.");
+    }
+
+    public function deleteTraining(Training $training)
+    {
+        Gate::authorize('menu.hr');
+        AuditService::log('deleted', 'training', $training->id, $training->toArray(), null, "Training dihapus: {$training->title}");
+        $training->delete();
+
+        return back()->with('success', 'Training dihapus.');
+    }
+
+    public function storeLetter(Request $request)
+    {
+        Gate::authorize('menu.hr');
+        $data = $request->validate([
+            'employee_type' => ['required', 'in:abk,karyawan'],
+            'employee_id' => ['required', 'integer'],
+            'jenis' => ['required', 'in:Kontrak Baru,Perpanjang Kontrak,SP 1,SP 2,SP 3,Pemutusan Hubungan Kerja (PHK),Surat Pengalaman Kerja,Surat Keterangan Bekerja,Mutasi'],
+            'doc_no' => ['nullable', 'string', 'max:80'],
+            'contract_no' => ['nullable', 'string', 'max:80'],
+            'contract_start' => ['nullable', 'date'],
+            'contract_end' => ['nullable', 'date'],
+            'tanggal' => ['required', 'date'],
+            'isi' => ['nullable', 'string', 'max:2000'],
+        ]);
+        $this->ensurePersonExists($data['employee_type'], (int) $data['employee_id']);
+        if (str_contains($data['jenis'], 'Kontrak') && empty($data['contract_end'])) {
+            return back()->with('error', 'Tanggal akhir kontrak wajib untuk surat kontrak.');
+        }
+        $letter = EmployeeLetter::create([...$data, 'created_by' => auth()->id()]);
+
+        if (str_contains($data['jenis'], 'Kontrak')) {
+            if ($data['employee_type'] === 'abk') {
+                $person = Crew::find($data['employee_id']);
+                $person?->update([
+                    'contract_end' => $data['contract_end'] ?? null,
+                    'last_contract_no' => $data['contract_no'] ?? $data['doc_no'] ?? null,
+                    'last_contract_start' => $data['contract_start'] ?? null,
+                ]);
+            } else {
+                $person = OfficeEmployee::find($data['employee_id']);
+                if ($person) {
+                    $person->update([
+                        'last_contract_no' => $data['contract_no'] ?? $data['doc_no'] ?? null,
+                        'last_contract_start' => $data['contract_start'] ?? null,
+                        'contract_end' => $data['contract_end'] ?? null,
+                    ]);
+                }
+            }
+        }
+        AuditService::log('created', 'employee_letter', $letter->id, null, $data, "Surat SDM {$data['jenis']} diterbitkan");
+
+        return back()->with('success', "Surat {$data['jenis']} tersimpan.");
+    }
+
+    public function deleteLetter(EmployeeLetter $letter)
+    {
+        Gate::authorize('menu.hr');
+        AuditService::log('deleted', 'employee_letter', $letter->id, $letter->toArray(), null, "Surat SDM dihapus: {$letter->jenis}");
+        $letter->delete();
+
+        return back()->with('success', 'Surat SDM dihapus.');
     }
 }

@@ -23,7 +23,7 @@ function asRecord(value: unknown): Record<string, any> | null {
 }
 
 function display(value: unknown): string {
-    if (value === null || value === undefined) return '—';
+    if (value === null || value === undefined) return '-';
     if (typeof value === 'object') return JSON.stringify(value, null, 2);
     if (typeof value === 'boolean') return value ? 'true' : 'false';
     return String(value);
@@ -128,13 +128,13 @@ export default function AuditTrailIndex({
             title: 'Ringkasan',
             dataIndex: 'change_summary',
             key: 'change_summary',
-            render: (v: string) => <span className="max-w-72 text-[#111827]">{v ?? '—'}</span>,
+            render: (v: string) => <span className="max-w-72 text-[#111827]">{v ?? '-'}</span>,
         },
         {
             title: 'Alasan',
             dataIndex: 'reason',
             key: 'reason',
-            render: (v: string) => <span className="max-w-48 text-xs italic text-[#5B6474]">{v ?? '—'}</span>,
+            render: (v: string) => <span className="max-w-48 text-xs italic text-[#5B6474]">{v ?? '-'}</span>,
         },
         {
             title: 'IP',
@@ -153,7 +153,7 @@ export default function AuditTrailIndex({
                         event.stopPropagation();
                         setDetail(r);
                     }}
-                    className="whitespace-nowrap text-xs font-semibold text-[#BA0C2F] hover:underline"
+                    className="whitespace-nowrap inline-flex items-center rounded-md border border-[#E3E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#111827] transition-colors hover:border-[#BA0C2F]/50 hover:bg-[#FBEAEE] hover:text-[#BA0C2F]"
                 >
                     Detail →
                 </button>
@@ -166,6 +166,7 @@ export default function AuditTrailIndex({
             <Head title="Audit Trail" />
 
             <PageHeader
+                eyebrow="Jejak Audit & Kepatuhan"
                 title="Audit Trail"
                 description="Riwayat perubahan data penting: waktu, pengguna, aksi, data sebelum–sesudah, dan alasan."
                 metrics={[
@@ -296,11 +297,11 @@ export default function AuditTrailIndex({
                                     {formatDateTime(detail.timestamp)}
                                 </span>
                             </div>
-                            <p className="mt-2 text-sm font-medium text-[#111827]">{detail.change_summary ?? '—'}</p>
+                            <p className="mt-2 text-sm font-medium text-[#111827]">{detail.change_summary ?? '-'}</p>
                             <div className="mt-2 grid grid-cols-1 gap-1.5 text-xs text-[#5B6474] sm:grid-cols-2">
                                 <span>Pengguna: <span className="font-medium text-[#111827]">{detail.user_name}</span></span>
-                                <span>IP: <span className="font-mono text-[#111827]">{detail.ip_address ?? '—'}</span></span>
-                                <span className="sm:col-span-2">Alasan: <span className="italic">{detail.reason ?? '—'}</span></span>
+                                <span>IP: <span className="font-mono text-[#111827]">{detail.ip_address ?? '-'}</span></span>
+                                <span className="sm:col-span-2">Alasan: <span className="italic">{detail.reason ?? '-'}</span></span>
                             </div>
                         </div>
 

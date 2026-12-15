@@ -3,7 +3,7 @@
 namespace App\Support;
 
 /**
- * Label perangkat ringkas dari User-Agent — dipakai watermark & jejak developer.
+ * Label perangkat ringkas dari User-Agent - dipakai watermark & jejak developer.
  * Sengaja pendek ("Windows · Chrome · Desktop") agar muat di pita watermark.
  */
 class DeviceLabel

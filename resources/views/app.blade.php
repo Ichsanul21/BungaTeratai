@@ -23,7 +23,7 @@
 
         <!-- Scripts -->
         @routes
-        {{-- Konfigurasi realtime (Reverb) — disuntik global karena bootstrap
+        {{-- Konfigurasi realtime (Reverb) - disuntik global karena bootstrap
              bridge berada di luar konteks Inertia. null = realtime dimatikan.
              @json HARUS satu baris: directive-nya tak menangani argumen multi-baris. --}}
         @php

@@ -15,7 +15,7 @@ const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
  * Registrasi Service Worker (offline availability).
  * Hanya mode build (PROD): di dev `sw.js` mungkin tak ada / cache dev mengganggu.
  * Scope '/' butuh header `Service-Worker-Allowed: /` pada respons /build/sw.js
- * (sudah dicatat di AGENTS.md utk nginx) — bila header tak ada, SW tetap aman
+ * (sudah dicatat di AGENTS.md utk nginx) - bila header tak ada, SW tetap aman
  * diskip dengan peringatan di console.
  */
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

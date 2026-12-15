@@ -18,7 +18,7 @@ function hhmm(iso: string | null): string | null {
 }
 
 /**
- * Chip status sinkronisasi (ikon + teks + warna) — titik pemberitahuan
+ * Chip status sinkronisasi (ikon + teks + warna) - titik pemberitahuan
  * apakah perangkat ini online, offline, mode hemat kuota (VSAT), atau
  * sedang menyinkronkan. Klik = buka drawer antrean & konflik.
  */
@@ -58,7 +58,7 @@ export default function SyncStatusChip() {
         <button
             type="button"
             onClick={() => setDrawerOpen(true)}
-            title="Status sinkronisasi — klik untuk detail antrean & konflik"
+            title="Status sinkronisasi - klik untuk detail antrean & konflik"
             className={classNames(
                 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset transition-colors',
                 tone,

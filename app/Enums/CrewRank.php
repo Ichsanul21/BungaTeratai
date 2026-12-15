@@ -3,7 +3,7 @@
 namespace App\Enums;
 
 /**
- * Jabatan awak kapal — 34 jabatan sesuai tabel gaji klien (CREWING/gAJI)
+ * Jabatan awak kapal - 34 jabatan sesuai tabel gaji klien (CREWING/gAJI)
  * + Kadet Deck/Mesin + Lainnya (jabatan non-reguler di Data Crew:
  * Cleaning Service, Security, Paramedis, Opt Crane, Filter, dst).
  */

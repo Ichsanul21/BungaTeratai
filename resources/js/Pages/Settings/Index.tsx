@@ -249,14 +249,14 @@ export default function SettingsIndex({
                             editUserForm.setData({ name: u.name, email: u.email, password: '', role: u.roles[0] ?? 'ship_ops' });
                             setModal('editUser');
                         }}
-                        className="text-[#BA0C2F] hover:underline"
+                        className="inline-flex items-center rounded-md border border-[#E3E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#111827] transition-colors hover:border-[#BA0C2F]/50 hover:bg-[#FBEAEE] hover:text-[#BA0C2F]"
                     >
                         Edit
                     </button>
                     <button
                         type="button"
                         onClick={() => setConfirmDel({ url: `/pengaturan/users/${u.id}`, label: `pengguna ${u.email}` })}
-                        className="text-[#BA0C2F] hover:underline"
+                        className="inline-flex items-center rounded-md border border-[#E3E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#111827] transition-colors hover:border-[#BA0C2F]/50 hover:bg-[#FBEAEE] hover:text-[#BA0C2F]"
                     >
                         Hapus
                     </button>
@@ -279,14 +279,14 @@ export default function SettingsIndex({
                             editCategoryForm.setData({ name: c.name, group_code: c.group_code, sort: String(c.sort ?? 0) });
                             setModal('editCategory');
                         }}
-                        className="text-[#BA0C2F] hover:underline"
+                        className="inline-flex items-center rounded-md border border-[#E3E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#111827] transition-colors hover:border-[#BA0C2F]/50 hover:bg-[#FBEAEE] hover:text-[#BA0C2F]"
                     >
                         Edit
                     </button>
                     <button
                         type="button"
-                        onClick={() => setConfirmDel({ url: `/pengaturan/kategori/${c.id}`, label: `kategori ${c.code} — ${c.name}` })}
-                        className="text-[#BA0C2F] hover:underline"
+                        onClick={() => setConfirmDel({ url: `/pengaturan/kategori/${c.id}`, label: `kategori ${c.code} - ${c.name}` })}
+                        className="inline-flex items-center rounded-md border border-[#E3E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#111827] transition-colors hover:border-[#BA0C2F]/50 hover:bg-[#FBEAEE] hover:text-[#BA0C2F]"
                     >
                         Hapus
                     </button>
@@ -300,6 +300,7 @@ export default function SettingsIndex({
             <Head title="Pengaturan" />
 
             <PageHeader
+                eyebrow="Administrasi Sistem"
                 title="Pengaturan"
                 description="Users & roles, profil perusahaan, aturan reminder & persetujuan, kategori dokumen, dan master data."
                 metrics={[
@@ -555,7 +556,7 @@ export default function SettingsIndex({
                                                     });
                                                     setModal('editTemplate');
                                                 }}
-                                                className="text-[#BA0C2F] hover:underline"
+                                                className="inline-flex items-center rounded-md border border-[#E3E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#111827] transition-colors hover:border-[#BA0C2F]/50 hover:bg-[#FBEAEE] hover:text-[#BA0C2F]"
                                             >
                                                 Edit
                                             </button>
@@ -580,12 +581,12 @@ export default function SettingsIndex({
                             <div className="mt-2 grid grid-cols-1 gap-2 text-xs md:grid-cols-2">
                                 <p className="rounded-lg bg-[#F5F7FA] px-3 py-1.5 text-[#5B6474]">
                                     Pola nomor terbit:{' '}
-                                    <span className="font-mono text-[#111827]">{t.numbering_pattern ?? '—'}</span>
+                                    <span className="font-mono text-[#111827]">{t.numbering_pattern ?? '-'}</span>
                                     {' '}<span className="text-[#BA0C2F]">(counter: {t.seq_last})</span>
                                 </p>
                                 <p className="rounded-lg bg-[#F5F7FA] px-3 py-1.5 text-[#5B6474]">
                                     Pola nomor arsip:{' '}
-                                    <span className="font-mono text-[#111827]">{t.archive_pattern ?? '—'}</span>
+                                    <span className="font-mono text-[#111827]">{t.archive_pattern ?? '-'}</span>
                                     {' '}<span className="text-[#BA0C2F]">(counter: {t.archive_seq_last})</span>
                                 </p>
                             </div>
@@ -677,14 +678,14 @@ export default function SettingsIndex({
                                                 editCustomerForm.setData({ name: c.name, npwp: c.npwp ?? '', address: c.address ?? '', phone: c.phone ?? '', notes: c.notes ?? '' });
                                                 setModal('editCustomer');
                                             }}
-                                            className="text-[#BA0C2F] hover:underline"
+                                            className="inline-flex items-center rounded-md border border-[#E3E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#111827] transition-colors hover:border-[#BA0C2F]/50 hover:bg-[#FBEAEE] hover:text-[#BA0C2F]"
                                         >
                                             Edit
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => setConfirmDel({ url: `/pengaturan/customers/${c.id}`, label: `customer ${c.name}` })}
-                                            className="text-[#BA0C2F] hover:underline"
+                                            className="inline-flex items-center rounded-md border border-[#E3E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#111827] transition-colors hover:border-[#BA0C2F]/50 hover:bg-[#FBEAEE] hover:text-[#BA0C2F]"
                                         >
                                             Hapus
                                         </button>
@@ -750,14 +751,14 @@ export default function SettingsIndex({
                                                 });
                                                 setModal('editSupplier');
                                             }}
-                                            className="text-[#BA0C2F] hover:underline"
+                                            className="inline-flex items-center rounded-md border border-[#E3E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#111827] transition-colors hover:border-[#BA0C2F]/50 hover:bg-[#FBEAEE] hover:text-[#BA0C2F]"
                                         >
                                             Edit
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => setConfirmDel({ url: `/pengaturan/suppliers/${s.id}`, label: `supplier ${s.name}` })}
-                                            className="text-[#BA0C2F] hover:underline"
+                                            className="inline-flex items-center rounded-md border border-[#E3E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#111827] transition-colors hover:border-[#BA0C2F]/50 hover:bg-[#FBEAEE] hover:text-[#BA0C2F]"
                                         >
                                             Hapus
                                         </button>
@@ -801,14 +802,14 @@ export default function SettingsIndex({
                                                     editCatalogForm.setData({ name: s.name, kind: s.kind, default_price: String(s.default_price) });
                                                     setModal('editCatalog');
                                                 }}
-                                                className="text-[#BA0C2F] hover:underline"
+                                                className="inline-flex items-center rounded-md border border-[#E3E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#111827] transition-colors hover:border-[#BA0C2F]/50 hover:bg-[#FBEAEE] hover:text-[#BA0C2F]"
                                             >
                                                 Edit
                                             </button>
                                             <button
                                                 type="button"
                                                 onClick={() => setConfirmDel({ url: `/pengaturan/katalog/${s.id}`, label: `katalog ${s.name}` })}
-                                                className="text-[#BA0C2F] hover:underline"
+                                                className="inline-flex items-center rounded-md border border-[#E3E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#111827] transition-colors hover:border-[#BA0C2F]/50 hover:bg-[#FBEAEE] hover:text-[#BA0C2F]"
                                             >
                                                 Hapus
                                             </button>
@@ -833,7 +834,7 @@ export default function SettingsIndex({
 
             <Modal show={modal === 'editUser'} onClose={() => setModal(null)} maxWidth="md">
                 <form onSubmit={submitEditUser} className="p-6">
-                    <h2 className="text-lg font-semibold text-[#111827]">Edit Pengguna — {editUser?.email}</h2>
+                    <h2 className="text-lg font-semibold text-[#111827]">Edit Pengguna - {editUser?.email}</h2>
                     <div className="mt-4 space-y-3">
                         <div><label className="text-xs font-medium text-[#5B6474]">Nama *</label>
                             <Input value={editUserForm.data.name} onChange={(e) => editUserForm.setData('name', e.target.value)} style={{ marginTop: 4 }} /></div>
@@ -858,7 +859,7 @@ export default function SettingsIndex({
 
             <Modal show={modal === 'editCustomer'} onClose={() => setModal(null)} maxWidth="md">
                 <form onSubmit={submitEditCustomer} className="p-6">
-                    <h2 className="text-lg font-semibold text-[#111827]">Edit Customer — {editCustomer?.name}</h2>
+                    <h2 className="text-lg font-semibold text-[#111827]">Edit Customer - {editCustomer?.name}</h2>
                     <div className="mt-4 space-y-3">
                         <div><label className="text-xs font-medium text-[#5B6474]">Nama *</label>
                             <Input value={editCustomerForm.data.name} onChange={(e) => editCustomerForm.setData('name', e.target.value)} style={{ marginTop: 4 }} /></div>
@@ -878,7 +879,7 @@ export default function SettingsIndex({
 
             <Modal show={modal === 'editSupplier'} onClose={() => setModal(null)} maxWidth="md">
                 <form onSubmit={submitEditSupplier} className="p-6">
-                    <h2 className="text-lg font-semibold text-[#111827]">Edit Supplier — {editSupplier?.name}</h2>
+                    <h2 className="text-lg font-semibold text-[#111827]">Edit Supplier - {editSupplier?.name}</h2>
                     <div className="mt-4 space-y-3">
                         <div><label className="text-xs font-medium text-[#5B6474]">Nama *</label>
                             <Input value={editSupplierForm.data.name} onChange={(e) => editSupplierForm.setData('name', e.target.value)} style={{ marginTop: 4 }} /></div>
@@ -886,7 +887,7 @@ export default function SettingsIndex({
                             <SearchableSelect
                                 value={editSupplierForm.data.category_is_custom ? 'lainnya' : editSupplierForm.data.category}
                                 options={[
-                                    { value: '', label: '—' },
+                                    { value: '', label: '-' },
                                     ...SUPPLIER_CATEGORIES.map((value) => ({
                                         value,
                                         label: value,
@@ -927,7 +928,7 @@ export default function SettingsIndex({
 
             <Modal show={modal === 'editCatalog'} onClose={() => setModal(null)} maxWidth="md">
                 <form onSubmit={submitEditCatalog} className="p-6">
-                    <h2 className="text-lg font-semibold text-[#111827]">Edit Katalog — {editCatalog?.name}</h2>
+                    <h2 className="text-lg font-semibold text-[#111827]">Edit Katalog - {editCatalog?.name}</h2>
                     <div className="mt-4 space-y-3">
                         <div><label className="text-xs font-medium text-[#5B6474]">Nama *</label>
                             <Input value={editCatalogForm.data.name} onChange={(e) => editCatalogForm.setData('name', e.target.value)} style={{ marginTop: 4 }} /></div>
@@ -954,7 +955,7 @@ export default function SettingsIndex({
 
             <Modal show={modal === 'editCategory'} onClose={() => setModal(null)} maxWidth="md">
                 <form onSubmit={submitEditCategory} className="p-6">
-                    <h2 className="text-lg font-semibold text-[#111827]">Edit Kategori — {editCategory?.code}</h2>
+                    <h2 className="text-lg font-semibold text-[#111827]">Edit Kategori - {editCategory?.code}</h2>
                     <div className="mt-4 space-y-3">
                         <div><label className="text-xs font-medium text-[#5B6474]">Nama *</label>
                             <Input value={editCategoryForm.data.name} onChange={(e) => editCategoryForm.setData('name', e.target.value)} style={{ marginTop: 4 }} /></div>
@@ -1010,7 +1011,7 @@ export default function SettingsIndex({
 
             <Modal show={modal === 'editTemplate'} onClose={() => setModal(null)} maxWidth="md">
                 <form onSubmit={submitEditTemplate} className="p-6">
-                    <h2 className="text-lg font-semibold text-[#111827]">Edit Template — {editTemplate?.code}</h2>
+                    <h2 className="text-lg font-semibold text-[#111827]">Edit Template - {editTemplate?.code}</h2>
                     <div className="mt-4 space-y-3">
                         <div><label className="text-xs font-medium text-[#5B6474]">Nama *</label>
                             <Input value={editTemplateForm.data.name} onChange={(e) => editTemplateForm.setData('name', e.target.value)} style={{ marginTop: 4 }} /></div>

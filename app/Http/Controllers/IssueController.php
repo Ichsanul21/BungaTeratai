@@ -20,7 +20,7 @@ use Inertia\Inertia;
 use Maatwebsite\Excel\Facades\Excel;
 
 /**
- * Penerbitan dokumen (Fase C) — generate PDF/Excel + autosimpan ke arsip.
+ * Penerbitan dokumen (Fase C) - generate PDF/Excel + autosimpan ke arsip.
  */
 class IssueController extends Controller
 {
@@ -30,7 +30,7 @@ class IssueController extends Controller
 
     public function spal(Voyage $voyage)
     {
-        abort_unless($voyage->spal_number, 422, 'Nomor SPAL belum ditentukan — edit perjalanan terlebih dahulu.');
+        abort_unless($voyage->spal_number, 422, 'Nomor SPAL belum ditentukan - edit perjalanan terlebih dahulu.');
 
         $result = $this->generator->generateSpal($voyage);
 
@@ -61,7 +61,7 @@ class IssueController extends Controller
         abort_unless($invoice->voyage_id, 422, 'Invoice ini bukan invoice charter (tidak tertaut voyage).');
 
         if ($kind === 'pelunasan' && ! Invoice::where('voyage_id', $invoice->voyage_id)->exists()) {
-            // tetap izinkan — DSR divalidasi via voyage
+            // tetap izinkan - DSR divalidasi via voyage
         }
 
         $result = $this->generator->generateCharterInvoice($invoice, $kind);
@@ -73,9 +73,9 @@ class IssueController extends Controller
     {
         Gate::authorize('finance.manage');
 
-        $path = $this->generator->generateFinanceInvoice($invoice);
+        $result = $this->generator->generateFinanceInvoice($invoice);
 
-        return Storage::disk('local')->download($path, preg_replace('/[^A-Za-z0-9._-]+/', '_', 'Invoice '.$invoice->number).'.pdf');
+        return Storage::disk('local')->download($result['path'], preg_replace('/[^A-Za-z0-9._-]+/', '_', 'Invoice '.$invoice->number).'.pdf');
     }
 
     public function storeGenericLetter(Request $request)
@@ -94,7 +94,7 @@ class IssueController extends Controller
         $result = $this->generator->generateGenericLetter($data);
 
         return redirect()->route('documents.show', $result['document'])
-            ->with('success', 'Surat umum diterbitkan & diarsipkan — silakan unduh PDF-nya.');
+            ->with('success', 'Surat umum diterbitkan & diarsipkan - silakan unduh PDF-nya.');
     }
 
     // ---------- EXCEL / LAPORAN ----------

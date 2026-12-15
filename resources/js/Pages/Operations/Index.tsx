@@ -92,7 +92,7 @@ function navStatusFor(vessel: FleetVessel): string {
         return 'Moored';
     }
 
-    return '—';
+    return '-';
 }
 
 function PopupRow({ label, value, mono = true }: { label: string; value: string; mono?: boolean }) {
@@ -117,8 +117,8 @@ function AisDetails({ vessel }: { vessel: FleetVessel }) {
     const ais = vessel.ais_data;
     const speedCourse = ais
         ? `${Number(ais.speed).toFixed(1)} kn / ${Math.round(Number(ais.course))}°`
-        : '—';
-    const draught = ais && ais.draught ? `${Number(ais.draught).toFixed(1)} m` : '—';
+        : '-';
+    const draught = ais && ais.draught ? `${Number(ais.draught).toFixed(1)} m` : '-';
     const received = relativeTimeId(vessel.last_position_at ?? ais?.last_seen_at ?? null);
     const source = ais ? `${ais.source ?? 'Terrestrial'} · simulasi` : 'posisi manual';
 
@@ -145,7 +145,7 @@ function estimatedAis(v: Record<string, any>): AISVessel {
         mmsi: String(v.mmsi ?? `9${String(seed).padStart(8, '0')}`),
         imo: Number(v.imo ?? 9_000_000 + seed),
         vessel_name: v.vessel_name,
-        call_sign: '—',
+        call_sign: '-',
         vessel_type: v.vessel_type,
         vessel_type_code: 0,
         latitude: Number(v.last_lat ?? 0),
@@ -162,7 +162,7 @@ function estimatedAis(v: Record<string, any>): AISVessel {
         source: 'Terrestrial',
         estimated: true,
         destination: v.voyage?.destination ?? 'SAMARINDA',
-        eta: '—',
+        eta: '-',
         last_seen_at: v.last_position_at ?? new Date().toISOString(),
     };
 }
@@ -436,7 +436,7 @@ function FormSelect({
                     label: option.label,
                 }))}
                 onChange={setValue}
-                placeholder={required ? '— pilih —' : 'Cari atau pilih...'}
+                placeholder={required ? 'Pilih' : 'Cari atau pilih...'}
                 required={required}
             />
         </div>
@@ -571,6 +571,7 @@ export default function OperationsIndex({
     const [aisRefreshInterval, setAisRefreshInterval] = useState(60);
     const [mapBounds, setMapBounds] = useState<any>(null);
     const [vesselFilter, setVesselFilter] = useState<'all' | 'fleet' | 'ais'>('all');
+    const [vesselPage, setVesselPage] = useState(1);
     const [baseLayer, setBaseLayer] = useState<'satellite' | 'street'>('satellite');
     const [showSeamarks, setShowSeamarks] = useState(false);
     const [mapFullscreen, setMapFullscreen] = useState(false);
@@ -634,6 +635,15 @@ export default function OperationsIndex({
         return displayVessels;
     }, [displayVessels, vesselFilter]);
     
+    const VESSEL_PAGE_SIZE = 12;
+    const totalVesselPages = Math.max(1, Math.ceil(filteredVessels.length / VESSEL_PAGE_SIZE));
+    const safeVesselPage = Math.min(vesselPage, totalVesselPages);
+    const pagedVessels = filteredVessels.slice((safeVesselPage - 1) * VESSEL_PAGE_SIZE, safeVesselPage * VESSEL_PAGE_SIZE);
+
+    useEffect(() => {
+        setVesselPage(1);
+    }, [vesselFilter, displayVessels.length]);
+
     // Auto-refresh AIS data
     useEffect(() => {
         if (!aisEnabled || !mapBounds) return;
@@ -844,6 +854,7 @@ export default function OperationsIndex({
             <Head title="Operations" />
 
             <PageHeader
+                eyebrow="Operational Control"
                 title="Operations"
                 description="Peta posisi kapal dan status perjalanan; pantau kondisi, servis, BBM, checklist, dan log perjalanan."
             />
@@ -874,10 +885,11 @@ export default function OperationsIndex({
                             </div>
                         ))}
                     </div>
+                    <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
                     <Card 
                         title="Peta Posisi Kapal" 
                         description="Posisi manual armada dan kapal AIS eksternal. Data AIS adalah simulasi untuk prototype."
-                        className="overflow-hidden"
+                        className="overflow-hidden xl:col-span-8"
                         actions={
                             <div className="flex items-center gap-3">
                                 <Switch
@@ -920,7 +932,7 @@ export default function OperationsIndex({
                                 className={
                                     mapFullscreen
                                         ? 'fixed inset-0 z-[2000] overflow-hidden bg-white'
-                                        : 'relative h-[calc(100dvh-22rem)] min-h-[460px] overflow-hidden'
+                                        : 'relative h-[560px] overflow-hidden xl:h-[780px]'
                                 }
                                 style={{ isolation: 'isolate' }}
                             >
@@ -1059,7 +1071,7 @@ export default function OperationsIndex({
                         )}
                     </Card>
                     
-                    <Card title="Kapal & Status Perjalanan">
+                    <Card title="Kapal & Status Perjalanan" className="xl:col-span-4">
                         {/* Filter Tabs */}
                         <div className="-mt-1 mb-0 flex gap-2 border-b border-[#E3E8F0]">
                             {[
@@ -1086,7 +1098,7 @@ export default function OperationsIndex({
                             <EmptyState icon={Ship} title="Belum ada kapal terdaftar" />
                         ) : (
                             <div className="divide-y divide-[#E3E8F0]">
-                                {filteredVessels.map((v) => {
+                                {pagedVessels.map((v) => {
                                     const hasPos =
                                         v.last_lat !== null && v.last_lat !== undefined &&
                                         v.last_lng !== null && v.last_lng !== undefined;
@@ -1165,7 +1177,31 @@ export default function OperationsIndex({
                                 })}
                             </div>
                         )}
+
+                        {filteredVessels.length > 0 && (
+                            <div className="mt-3 flex flex-col gap-2 border-t border-[#E3E8F0] pt-3 sm:flex-row sm:items-center sm:justify-between">
+                                <p className="text-xs text-[#5B6474]">
+                                    Menampilkan{' '}
+                                    <span className="font-mono font-semibold text-[#111827]">
+                                        {((safeVesselPage - 1) * VESSEL_PAGE_SIZE) + 1}-{Math.min(safeVesselPage * VESSEL_PAGE_SIZE, filteredVessels.length)}
+                                    </span>{' '}
+                                    dari <span className="font-mono font-semibold text-[#111827]">{filteredVessels.length}</span> kapal
+                                </p>
+                                <div className="flex items-center gap-2">
+                                    <Button size="small" disabled={safeVesselPage <= 1} onClick={() => setVesselPage((p) => Math.max(1, p - 1))}>
+                                        Sebelumnya
+                                    </Button>
+                                    <span className="font-mono text-xs text-[#5B6474]">
+                                        {safeVesselPage} / {totalVesselPages}
+                                    </span>
+                                    <Button size="small" disabled={safeVesselPage >= totalVesselPages} onClick={() => setVesselPage((p) => Math.min(totalVesselPages, p + 1))}>
+                                        Berikutnya
+                                    </Button>
+                                </div>
+                            </div>
+                        )}
                     </Card>
+                    </div>
 
                     <Modal
                         show={!!selectedVessel}
@@ -1198,7 +1234,7 @@ export default function OperationsIndex({
                                         <div>
                                             <Text type="secondary" className="text-xs">Posisi terakhir</Text>
                                             <p className="font-medium text-[#111827]">
-                                                {selectedVessel.last_lat ?? '—'}, {selectedVessel.last_lng ?? '—'}
+                                                {selectedVessel.last_lat ?? '-'}, {selectedVessel.last_lng ?? '-'}
                                             </p>
                                         </div>
                                     </Col>
@@ -1232,7 +1268,7 @@ export default function OperationsIndex({
                                         <div>
                                             <Text type="secondary" className="text-xs">Status navigasi</Text>
                                             <p className="font-medium text-[#111827]">
-                                                {selectedDisplayVessel ? navStatusFor(selectedDisplayVessel) : '—'}
+                                                {selectedDisplayVessel ? navStatusFor(selectedDisplayVessel) : '-'}
                                             </p>
                                         </div>
                                     </Col>
@@ -1242,7 +1278,7 @@ export default function OperationsIndex({
                                             <p className="font-medium tabular-nums text-[#111827]">
                                                 {selectedDisplayVessel?.ais_data
                                                     ? `${Number(selectedDisplayVessel.ais_data.speed).toFixed(1)} kn / ${Math.round(Number(selectedDisplayVessel.ais_data.course))}°`
-                                                    : '—'}
+                                                    : '-'}
                                             </p>
                                         </div>
                                     </Col>
@@ -1252,7 +1288,7 @@ export default function OperationsIndex({
                                             <p className="font-medium tabular-nums text-[#111827]">
                                                 {selectedDisplayVessel?.ais_data?.draught
                                                     ? `${Number(selectedDisplayVessel.ais_data.draught).toFixed(1)} m`
-                                                    : '—'}
+                                                    : '-'}
                                             </p>
                                         </div>
                                     </Col>
@@ -1316,10 +1352,10 @@ export default function OperationsIndex({
                                                                         <span className="text-xs text-[#5B6474]">{formatDateTime(condition.checked_at)}</span>
                                                                     </div>
                                                                     {condition.notes && <p className="mt-1 text-xs text-[#5B6474]">{condition.notes}</p>}
-                                                                    <p className="mt-1 text-xs text-[#5B6474]">Pemeriksa: {condition.checked_by_name ?? '—'}</p>
+                                                                    <p className="mt-1 text-xs text-[#5B6474]">Pemeriksa: {condition.checked_by_name ?? '-'}</p>
                                                                     {canManage && <div className="mt-2 flex gap-3 text-xs font-medium">
-                                                                        <button type="button" className="text-[#BA0C2F] hover:underline" onClick={() => setEditCondition({ ...condition, checked_at: String(condition.checked_at).slice(0, 10) })}>Edit</button>
-                                                                        <button type="button" className="text-[#BA0C2F] hover:underline" onClick={() => setConfirmDel({ url: `/operasional/kondisi/${condition.id}`, label: `pemeriksaan kondisi ${selectedVessel.vessel_name}` })}>Hapus</button>
+                                                                        <button type="button" className="inline-flex items-center rounded-md border border-[#E3E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#111827] transition-colors hover:border-[#BA0C2F]/50 hover:bg-[#FBEAEE] hover:text-[#BA0C2F]" onClick={() => setEditCondition({ ...condition, checked_at: String(condition.checked_at).slice(0, 10) })}>Edit</button>
+                                                                        <button type="button" className="inline-flex items-center rounded-md border border-[#E3E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#111827] transition-colors hover:border-[#BA0C2F]/50 hover:bg-[#FBEAEE] hover:text-[#BA0C2F]" onClick={() => setConfirmDel({ url: `/operasional/kondisi/${condition.id}`, label: `pemeriksaan kondisi ${selectedVessel.vessel_name}` })}>Hapus</button>
                                                                     </div>}
                                                                 </div>
                                                             ))}
@@ -1354,8 +1390,8 @@ export default function OperationsIndex({
                                                                     <p className="mt-1 text-xs text-[#5B6474]">{formatDate(service.start_date)} – {formatDate(service.end_date)} · {formatRupiah(service.cost)}</p>
                                                                     {service.workshop && <p className="text-xs text-[#5B6474]">{service.workshop}</p>}
                                                                     {canManage && <div className="mt-2 flex gap-3 text-xs font-medium">
-                                                                        <button type="button" className="text-[#BA0C2F] hover:underline" onClick={() => setEditService({ ...service, start_date: String(service.start_date).slice(0, 10), end_date: service.end_date ? String(service.end_date).slice(0, 10) : '' })}>Edit</button>
-                                                                        <button type="button" className="text-[#BA0C2F] hover:underline" onClick={() => setConfirmDel({ url: `/operasional/servis/${service.id}`, label: `servis "${service.title}"` })}>Hapus</button>
+                                                                        <button type="button" className="inline-flex items-center rounded-md border border-[#E3E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#111827] transition-colors hover:border-[#BA0C2F]/50 hover:bg-[#FBEAEE] hover:text-[#BA0C2F]" onClick={() => setEditService({ ...service, start_date: String(service.start_date).slice(0, 10), end_date: service.end_date ? String(service.end_date).slice(0, 10) : '' })}>Edit</button>
+                                                                        <button type="button" className="inline-flex items-center rounded-md border border-[#E3E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#111827] transition-colors hover:border-[#BA0C2F]/50 hover:bg-[#FBEAEE] hover:text-[#BA0C2F]" onClick={() => setConfirmDel({ url: `/operasional/servis/${service.id}`, label: `servis "${service.title}"` })}>Hapus</button>
                                                                     </div>}
                                                                 </div>
                                                             ))}
@@ -1397,8 +1433,8 @@ export default function OperationsIndex({
                                                                     <p className="mt-1 text-xs text-[#5B6474]">{formatDate(fuel.trip_date)} · {formatNumber(fuel.liters, 2)} L · {formatNumber(fuel.lph, 1)} L/jam · {formatRupiah(fuel.cost)}</p>
                                                                     {fuel.explanation_note && <p className="mt-1 text-xs text-[#5B6474]">{fuel.explanation_note}</p>}
                                                                     {canManage && <div className="mt-2 flex gap-3 text-xs font-medium">
-                                                                        <button type="button" className="text-[#BA0C2F] hover:underline" onClick={() => setEditFuel({ ...fuel, trip_date: String(fuel.trip_date).slice(0, 10), explanation: fuel.explanation_note ?? '', price_per_liter: Number(fuel.liters) > 0 ? (Number(fuel.cost) / Number(fuel.liters)).toString() : '' })}>Edit</button>
-                                                                        <button type="button" className="text-[#BA0C2F] hover:underline" onClick={() => setConfirmDel({ url: `/operasional/bbm/${fuel.id}`, label: `log BBM ${selectedVessel.vessel_name} (${fuel.route})` })}>Hapus</button>
+                                                                        <button type="button" className="inline-flex items-center rounded-md border border-[#E3E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#111827] transition-colors hover:border-[#BA0C2F]/50 hover:bg-[#FBEAEE] hover:text-[#BA0C2F]" onClick={() => setEditFuel({ ...fuel, trip_date: String(fuel.trip_date).slice(0, 10), explanation: fuel.explanation_note ?? '', price_per_liter: Number(fuel.liters) > 0 ? (Number(fuel.cost) / Number(fuel.liters)).toString() : '' })}>Edit</button>
+                                                                        <button type="button" className="inline-flex items-center rounded-md border border-[#E3E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#111827] transition-colors hover:border-[#BA0C2F]/50 hover:bg-[#FBEAEE] hover:text-[#BA0C2F]" onClick={() => setConfirmDel({ url: `/operasional/bbm/${fuel.id}`, label: `log BBM ${selectedVessel.vessel_name} (${fuel.route})` })}>Hapus</button>
                                                                     </div>}
                                                                 </div>
                                                             ))}
@@ -1528,7 +1564,7 @@ export default function OperationsIndex({
                                                                 <SearchableSelect
                                                                     value={row.item_id}
                                                                     options={[
-                                                                        { value: '', label: '— pilih item —' },
+                                                                        { value: '', label: 'Pilih item' },
                                                                         ...historyItems.map((item) => ({
                                                                             value: String(item.id),
                                                                             label: `${item.sku} · ${item.name} (kantor: ${formatNumber(item.stok_kantor, 0)})`,
@@ -1563,7 +1599,7 @@ export default function OperationsIndex({
                                                             onChange={setBbmVoyageId}
                                                             placeholder="Cari perjalanan..."
                                                             options={[
-                                                                { value: '', label: '— tanpa kaitan perjalanan spesifik —' },
+                                                                { value: '', label: '- tanpa kaitan perjalanan spesifik -' },
                                                                 ...historyVoyages.map((voyage) => ({ value: String(voyage.id), label: voyage.voyage_code })),
                                                             ]}
                                                         />
@@ -1655,7 +1691,7 @@ export default function OperationsIndex({
                                     </div>
                                     <a
                                         href={`/perjalanan/${v.id}`}
-                                        className="text-sm font-medium text-[#BA0C2F] hover:underline"
+                                        className="inline-flex items-center rounded-md border border-[#E3E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#111827] transition-colors hover:border-[#BA0C2F]/50 hover:bg-[#FBEAEE] hover:text-[#BA0C2F]"
                                     >
                                         Buka checklist →
                                     </a>
@@ -1879,7 +1915,7 @@ export default function OperationsIndex({
                                     <button
                                         type="button"
                                         onClick={() => setEditService({ ...editService, items: editService.items.filter((_: any, i: number) => i !== idx) })}
-                                        className="text-xs text-[#BA0C2F] hover:underline"
+                                        className="inline-flex items-center rounded-md border border-[#E3E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#111827] transition-colors hover:border-[#BA0C2F]/50 hover:bg-[#FBEAEE] hover:text-[#BA0C2F]"
                                     >
                                         Hapus
                                     </button>

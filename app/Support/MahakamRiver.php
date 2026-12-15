@@ -118,7 +118,7 @@ class MahakamRiver
     }
 
     /**
-     * Jarak titik ke alur (meter) — dipakai untuk validasi posisi tidak di darat.
+     * Jarak titik ke alur (meter) - dipakai untuk validasi posisi tidak di darat.
      */
     public static function distanceToRiver(float $lat, float $lng): float
     {

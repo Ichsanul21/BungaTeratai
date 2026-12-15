@@ -150,7 +150,7 @@ class PermissionCatalog
     }
 
     /**
-     * Default grant per role — REPLIKASI PERSIS perilaku Gate/policy lama.
+     * Default grant per role - REPLIKASI PERSIS perilaku Gate/policy lama.
      * Super Admin tidak dicatat di pivot (selalu bypass), tapi ditampilkan
      * tercentang penuh di matriks.
      *

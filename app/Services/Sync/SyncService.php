@@ -30,7 +30,7 @@ class SyncService
 {
     public const CLOCK_SKEW_MINUTES = 15;
 
-    /** Kunci penunjuk target/provenance — boleh dikirim kapal, hanya dibaca (tidak ditulis sembarangan). */
+    /** Kunci penunjuk target/provenance - boleh dikirim kapal, hanya dibaca (tidak ditulis sembarangan). */
     public const ROUTING_KEYS = ['voyage_id', 'vessel_id', 'crew_id', 'client_uuid', 'device_occurred_at'];
 
     /** Field yang menjadi WENANG KAPAL (catatan operasional onboard). */
@@ -48,7 +48,7 @@ class SyncService
         private FuelAnalysisService $fuel,
     ) {}
 
-    /** Tanggal/waktu dari perangkat kapal — tahan format rusak (jam kapal bisa kacau). */
+    /** Tanggal/waktu dari perangkat kapal - tahan format rusak (jam kapal bisa kacau). */
     private function parseDate(?string $value, string $default): string
     {
         if ($value === null || $value === '') {
@@ -78,7 +78,7 @@ class SyncService
             ]
         );
 
-        abort_if($device->isRevoked(), 403, 'Akses perangkat dicabut kantor — hubungi admin.');
+        abort_if($device->isRevoked(), 403, 'Akses perangkat dicabut kantor - hubungi admin.');
 
         return $device;
     }
@@ -158,7 +158,7 @@ class SyncService
             $changes['hours_of_rest'] = $this->deltaBasic('hours_of_rest_logs', ['id', 'client_uuid', 'crew_id', 'voyage_id', 'log_date', 'rest_entries', 'total_rest_minutes', 'total_work_minutes', 'is_compliant', 'violations', 'updated_at'], $since);
         }
 
-        // Notifikasi pribadi (tanpa tombstone — tabel tanpa updated_at)
+        // Notifikasi pribadi (tanpa tombstone - tabel tanpa updated_at)
         $changes['notifications'] = DB::table('notifications')
             ->where('recipient_id', $user->id)
             ->where('created_at', '>', $since)
@@ -361,7 +361,7 @@ class SyncService
                 'status' => 'open',
             ]);
 
-            return ['status' => 'conflict', 'server_entity_id' => $voyage->id, 'detail' => ['reason' => 'voyage berubah di kantor — masuk antrean konflik review']];
+            return ['status' => 'conflict', 'server_entity_id' => $voyage->id, 'detail' => ['reason' => 'voyage berubah di kantor - masuk antrean konflik review']];
         }
 
         $before = $voyage->only(['dsr_mt', 'dsr_date', 'actual_departure', 'actual_arrival']);
@@ -569,7 +569,7 @@ class SyncService
             'role' => $payload['role'] ?? null,
             'movement_date' => $this->parseDate($payload['movement_date'] ?? null, now()->toDateString()),
             'reason' => $payload['reason'] ?? null,
-            'notes' => ($perwira ? '[Dari kapal — wajib verifikasi kantor: perwira] ' : '[Dari kapal] ').($payload['notes'] ?? null),
+            'notes' => ($perwira ? '[Dari kapal - wajib verifikasi kantor: perwira] ' : '[Dari kapal] ').($payload['notes'] ?? null),
         ]);
 
         AuditService::log(
@@ -578,7 +578,7 @@ class SyncService
             $movement->id,
             null,
             ['crew' => $crew->name, 'type' => $type, 'via' => 'sync_offline'],
-            'Gerakan awak dilaporkan dari kapal (sinkronisasi offline)'.($perwira ? ' — perlu verifikasi kantor' : '')
+            'Gerakan awak dilaporkan dari kapal (sinkronisasi offline)'.($perwira ? ' - perlu verifikasi kantor' : '')
         );
 
         return [
@@ -614,7 +614,7 @@ class SyncService
 
     /**
      * Selesaikan konflik: 'ship' = terapkan laporan kapal; 'shore' = pertahankan kantor.
-     * Tidak pernah menimpa diam-diam — keputusan tercatat + audit.
+     * Tidak pernah menimpa diam-diam - keputusan tercatat + audit.
      */
     public function resolveConflict(\App\Models\SyncConflict $conflict, string $decision, User $user): void
     {

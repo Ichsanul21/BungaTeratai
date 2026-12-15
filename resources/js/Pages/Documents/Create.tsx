@@ -1,5 +1,6 @@
 import Badge from '@/Components/ui/Badge';
 import Card from '@/Components/ui/Card';
+import DocumentPreviewModal, { type PreviewDocument } from '@/Components/DocumentPreviewModal';
 import PageHeader from '@/Components/ui/PageHeader';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { type PageProps } from '@/types';
@@ -20,6 +21,7 @@ import {
     CalendarClock,
     CheckCircle2,
     Circle,
+    Eye,
     FileText,
     FileUp,
     HardDrive,
@@ -35,7 +37,7 @@ import {
     Stamp,
     X,
 } from 'lucide-react';
-import { FormEvent, useRef, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 
 interface Requirement {
     code: string;
@@ -46,7 +48,7 @@ interface Requirement {
     is_conditional: boolean;
 }
 
-const EKSTENSI_BOLEH = ['pdf', 'jpg', 'jpeg', 'png'];
+const EKSTENSI_BOLEH = ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'];
 const MAX_BYTES = 10 * 1024 * 1024;
 
 const tglPendek = (iso?: string | null) => {
@@ -79,6 +81,14 @@ export default function DocumentsCreate({
     const fileRef = useRef<HTMLInputElement>(null);
     const [fileName, setFileName] = useState('');
     const [peringatanBerkas, setPeringatanBerkas] = useState('');
+    const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+    const [previewOpen, setPreviewOpen] = useState(false);
+
+    useEffect(() => {
+        return () => {
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+        };
+    }, [previewUrl]);
 
     const { data, setData, post, processing, errors } = useForm({
         document_name: '',
@@ -150,13 +160,16 @@ export default function DocumentsCreate({
         if (!EKSTENSI_BOLEH.includes(ekst)) {
             setPeringatanBerkas(
                 ekst
-                    ? `Format .${ekst} tidak didukung; gunakan PDF, JPG, atau PNG.`
-                    : 'Format berkas tidak dikenali; gunakan PDF, JPG, atau PNG.',
+                    ? `Format .${ekst} tidak didukung; gunakan PDF, JPG, PNG, atau berkas Office (DOCX, XLSX, PPTX).`
+                    : 'Format berkas tidak dikenali; gunakan PDF, JPG, PNG, atau berkas Office (DOCX, XLSX, PPTX).',
             );
             return;
         }
         setFileName(berkas.name);
         setData('file', berkas);
+        setPreviewUrl(
+            ['pdf', 'jpg', 'jpeg', 'png'].includes(ekst) ? URL.createObjectURL(berkas) : null,
+        );
         if (berkas.size > MAX_BYTES) {
             setPeringatanBerkas(
                 'Ukuran berkas melebihi 10 MB; kompres atau pilih berkas lain sebelum mengirim.',
@@ -167,6 +180,7 @@ export default function DocumentsCreate({
     const buangBerkas = () => {
         setFileName('');
         setData('file', null);
+        setPreviewUrl(null);
         setPeringatanBerkas('');
         if (fileRef.current) fileRef.current.value = '';
     };
@@ -200,7 +214,37 @@ export default function DocumentsCreate({
               ? 'Gambar PNG'
               : ['jpg', 'jpeg'].includes(ekstensiBerkas)
                 ? 'Gambar JPG'
-                : 'Berkas';
+                : ['doc', 'docx'].includes(ekstensiBerkas)
+                  ? 'Dokumen Word'
+                  : ['xls', 'xlsx'].includes(ekstensiBerkas)
+                    ? 'Spreadsheet Excel'
+                    : ['ppt', 'pptx'].includes(ekstensiBerkas)
+                      ? 'Presentasi PowerPoint'
+                      : 'Berkas';
+
+    const localPreviewDocument: PreviewDocument | null = data.file
+        ? {
+              id: 0,
+              document_name: fileName || 'Berkas terpilih',
+              document_number: data.document_number || null,
+              category_name: kategoriTerpilih?.name ?? null,
+              owner_name:
+                  selectedVessel?.vessel_name ??
+                  (data.owner_type === 'company' ? 'PT Bunga Teratai' : null),
+              issue_date: data.issue_date || null,
+              source_type: 'unggahan',
+              file_name: fileName,
+              file_mime: data.file.type || null,
+              file_extension: ekstensiBerkas || null,
+              file_size: data.file.size,
+              file_exists: true,
+              preview_kind: ekstensiBerkas === 'pdf'
+                  ? 'pdf'
+                  : ['jpg', 'jpeg', 'png'].includes(ekstensiBerkas)
+                    ? 'image'
+                    : 'none',
+          }
+        : null;
 
     const sisaHari = (() => {
         if (!data.has_expiry || !data.expiry_date) return null;
@@ -278,7 +322,7 @@ export default function DocumentsCreate({
                         </p>
                         <div className="mt-4 flex flex-wrap gap-2">
                             {[
-                                { icon: FileText, label: 'PDF · JPG · PNG' },
+                                { icon: FileText, label: 'PDF, Gambar, Word, Excel, PowerPoint' },
                                 { icon: HardDrive, label: 'Maks 10 MB' },
                                 { icon: Lock, label: 'Tersimpan privat' },
                             ].map(({ icon: Icon, label }) => (
@@ -312,7 +356,7 @@ export default function DocumentsCreate({
                                 <input
                                     ref={fileRef}
                                     type="file"
-                                    accept=".pdf,.jpg,.jpeg,.png"
+                                    accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
                                     className="sr-only"
                                     onChange={(e) => pasangBerkas(e.target.files?.[0] ?? null)}
                                 />
@@ -337,9 +381,18 @@ export default function DocumentsCreate({
                                     </div>
                                     <CheckCircle2 size={18} className="shrink-0 text-[#15803D]" />
                                 </div>
+
                                 <div
-                                    className="mt-3.5 flex items-center gap-2 border-t border-[#E3E8F0] pt-3.5"
+                                    className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-[#E3E8F0] pt-3.5"
                                 >
+                                    <Button
+                                        size="small"
+                                        type="primary"
+                                        icon={<Eye size={13} />}
+                                        onClick={() => setPreviewOpen(true)}
+                                    >
+                                        Pratinjau
+                                    </Button>
                                     <Button
                                         size="small"
                                         onClick={() => {
@@ -954,6 +1007,15 @@ export default function DocumentsCreate({
                     </Card>
                 </div>
             </form>
+
+            <DocumentPreviewModal
+                show={previewOpen && Boolean(localPreviewDocument)}
+                document={localPreviewDocument}
+                previewSrc={previewUrl}
+                canDownload={false}
+                fallbackMessage={`Pratinjau isi untuk format ${labelJenis} tersedia setelah dokumen disimpan. Nama, format, dan ukuran berkas sudah sesuai dan masih dapat diganti sebelum dikirim.`}
+                onClose={() => setPreviewOpen(false)}
+            />
         </AuthenticatedLayout>
     );
 }

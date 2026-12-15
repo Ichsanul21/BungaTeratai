@@ -3,6 +3,8 @@ import Card from '@/Components/ui/Card';
 import Modal from '@/Components/Modal';
 import { VALIDITY_LABELS, VERIFICATION_STATUS_LABELS } from '@/Constants/navigation';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import DocumentPreviewModal from '@/Components/DocumentPreviewModal';
+import { fileTypeLabel, formatFileSize, mimeDariPath } from '@/lib/documentPreview';
 import { classNames, formatDateTime, formatNumber } from '@/lib/format';
 import { type PageProps } from '@/types';
 import {
@@ -66,15 +68,7 @@ const tglPendek = (iso?: string | null) => {
     });
 };
 
-// Tentukan MIME dari ekstensi path bila metadata versi tidak tersedia.
-const mimeDariPath = (path?: string | null): string | null => {
-    if (!path) return null;
-    const ext = path.split('.').pop()?.toLowerCase();
-    if (ext === 'pdf') return 'application/pdf';
-    if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
-    if (ext === 'png') return 'image/png';
-    return null;
-};
+// Helper pratinjau dipakai bersama Document Center, Fleet, dan Voyage.
 
 function ModalKepala({
     eyebrow,
@@ -141,7 +135,7 @@ export default function DocumentsShow({
     >(null);
     const [busy, setBusy] = useState(false);
     const [voidReason, setVoidReason] = useState('');
-    const [zoomPreview, setZoomPreview] = useState(false);
+    const [previewOpen, setPreviewOpen] = useState(false);
 
     const { data, setData, post, processing, errors, reset } = useForm({
         comments: '',
@@ -202,16 +196,20 @@ export default function DocumentsShow({
 
     // Pratinjau berkas: pakai versi terkini bila ada, fallback ke berkas dokumen.
     const currentVersion = (versions ?? []).find((v: any) => v.is_current) ?? (versions ?? [])[0];
-    const previewMime = currentVersion?.file_mime ?? mimeDariPath(document.file_path);
+    const previewMime = currentVersion?.file_mime ?? document.file_mime ?? mimeDariPath(document.file_path);
+    const previewExt = document.file_extension ?? (document.file_path ? String(document.file_path).split('.').pop()?.toLowerCase() : '');
     const previewVersionId = currentVersion?.id;
     const previewUrl = `/dokumen/${document.id}/preview${previewVersionId ? `/${previewVersionId}` : ''}`;
-    const previewKind: 'pdf' | 'image' | 'none' =
-        previewMime === 'application/pdf'
-            ? 'pdf'
-            : previewMime === 'image/jpeg' || previewMime === 'image/png'
-              ? 'image'
-              : 'none';
-    const hasFile = Boolean(document.file_path) || document.source_type === 'terbitan';
+    const previewKind: 'pdf' | 'image' | 'office' | 'none' = (() => {
+        if (document.preview_kind) return document.preview_kind;
+        if (previewMime === 'application/pdf' || previewExt === 'pdf') return 'pdf';
+        if (['image/jpeg', 'image/png'].includes(previewMime ?? '') || ['jpg', 'jpeg', 'png'].includes(previewExt)) return 'image';
+        if (['docx', 'xlsx', 'pptx'].includes(previewExt)) return 'office';
+        return 'none';
+    })();
+    const hasFile = document.file_exists === true || document.source_type === 'terbitan';
+    const previewFileName = document.file_name ?? (document.document_number ? `${document.document_number}.${previewExt || 'pdf'}` : 'Berkas dokumen');
+    const previewFileSize = currentVersion?.file_size ?? document.file_size ?? null;
 
     const pemilik =
         document.owner_type === 'company'
@@ -545,9 +543,9 @@ export default function DocumentsShow({
                 description="Berkas dibuka langsung dari arsip privat; tidak perlu mengunduh untuk melihat isinya."
                 actions={
                     <div className="flex items-center gap-2">
-                        {previewKind === 'image' && hasFile && (
-                            <Button size="small" icon={<Maximize2 size={13} />} onClick={() => setZoomPreview(true)}>
-                                Perbesar
+                        {hasFile && (
+                            <Button size="small" icon={<Maximize2 size={13} />} onClick={() => setPreviewOpen(true)}>
+                                Pratinjau
                             </Button>
                         )}
                         {hasFile && (
@@ -559,6 +557,34 @@ export default function DocumentsShow({
                 }
             >
                 <div id="doc-preview" className="scroll-mt-24">
+                    {hasFile && (
+                        <div className="mb-4 grid grid-cols-2 gap-3 rounded-xl border border-[#E3E8F0] bg-[#F8FAFC] p-3 sm:grid-cols-3 lg:grid-cols-6">
+                            <div className="min-w-0">
+                                <p className="font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-[#5B6474]">Nama Berkas</p>
+                                <p className="mt-0.5 truncate text-xs font-medium text-[#111827]" title={previewFileName}>{previewFileName}</p>
+                            </div>
+                            <div className="min-w-0">
+                                <p className="font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-[#5B6474]">Tipe</p>
+                                <p className="mt-0.5 truncate text-xs font-medium text-[#111827]">{fileTypeLabel(previewMime, previewExt)}</p>
+                            </div>
+                            <div className="min-w-0">
+                                <p className="font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-[#5B6474]">Ukuran</p>
+                                <p className="mt-0.5 truncate text-xs font-medium text-[#111827]">{formatFileSize(previewFileSize)}</p>
+                            </div>
+                            <div className="min-w-0">
+                                <p className="font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-[#5B6474]">Pemilik</p>
+                                <p className="mt-0.5 truncate text-xs font-medium text-[#111827]" title={pemilik}>{pemilik}</p>
+                            </div>
+                            <div className="min-w-0">
+                                <p className="font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-[#5B6474]">Tanggal</p>
+                                <p className="mt-0.5 truncate text-xs font-medium text-[#111827]">{tglPendek(document.issue_date ?? (document.created_at ? String(document.created_at).slice(0, 10) : null))}</p>
+                            </div>
+                            <div className="min-w-0">
+                                <p className="font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-[#5B6474]">Kategori</p>
+                                <p className="mt-0.5 truncate text-xs font-medium text-[#111827]" title={kategori}>{kategori}</p>
+                            </div>
+                        </div>
+                    )}
                     {!hasFile ? (
                         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#E3E8F0] bg-[#F5F7FA]/50 px-6 py-14 text-center">
                             <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#5B6474] shadow-sm">
@@ -579,7 +605,7 @@ export default function DocumentsShow({
                     ) : previewKind === 'image' ? (
                         <button
                             type="button"
-                            onClick={() => setZoomPreview(true)}
+                            onClick={() => setPreviewOpen(true)}
                             className="group relative block w-full cursor-zoom-in overflow-hidden rounded-lg border border-[#E3E8F0] bg-[#F5F7FA]"
                         >
                             <img
@@ -592,14 +618,20 @@ export default function DocumentsShow({
                                 Klik untuk perbesar
                             </span>
                         </button>
+                    ) : previewKind === 'office' ? (
+                        <iframe
+                            src={previewUrl}
+                            title={`Pratinjau ${document.document_name}`}
+                            className="h-[600px] w-full rounded-lg border border-[#E3E8F0] bg-[#F5F7FA]"
+                        />
                     ) : (
                         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#E3E8F0] bg-[#F5F7FA]/50 px-6 py-14 text-center">
                             <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#5B6474] shadow-sm">
                                 <AlertTriangle size={20} aria-hidden="true" />
                             </span>
                             <p className="mt-3 text-sm font-semibold text-[#111827]">Format tidak dapat dipratinjau</p>
-                            <p className="mt-1 max-w-sm text-xs leading-relaxed text-[#5B6474]">
-                                Hanya berkas PDF, JPG, dan PNG yang dapat ditampilkan langsung. Unduh berkas untuk melihatnya.
+                            <p className="mt-1 max-w-md text-xs leading-relaxed text-[#5B6474]">
+                                Pratinjau langsung tersedia untuk PDF, gambar, serta berkas Word, Excel, dan PowerPoint (.docx, .xlsx, .pptx). Untuk format lain, unduh berkas untuk membukanya.
                             </p>
                             <a href={`/dokumen/${document.id}/download`} className="mt-4">
                                 <Button type="primary" icon={<Download size={14} />}>Unduh Berkas</Button>
@@ -609,26 +641,11 @@ export default function DocumentsShow({
                 </div>
             </Card>
 
-            <Modal show={zoomPreview} onClose={() => setZoomPreview(false)} maxWidth="xl">
-                <div className="p-4">
-                    <div className="mb-3 flex items-center justify-between gap-3">
-                        <p className="text-sm font-semibold text-[#111827]">{document.document_name}</p>
-                        <button
-                            type="button"
-                            onClick={() => setZoomPreview(false)}
-                            aria-label="Tutup pratinjau"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#5B6474] transition-colors hover:bg-[#F5F7FA] hover:text-[#111827]"
-                        >
-                            <X size={16} />
-                        </button>
-                    </div>
-                    <img
-                        src={previewUrl}
-                        alt={`Pratinjau ${document.document_name}`}
-                        className="max-h-[75vh] w-full rounded-lg bg-[#F5F7FA] object-contain"
-                    />
-                </div>
-            </Modal>
+            <DocumentPreviewModal
+                show={previewOpen}
+                document={document as any}
+                onClose={() => setPreviewOpen(false)}
+            />
 
             {(actions.can_submit || actions.can_verify || actions.can_edit || document.can_void) && (
                 <Card className="mb-6">
@@ -1154,7 +1171,7 @@ export default function DocumentsShow({
                         <label className="mt-4 block text-xs font-medium text-[#5B6474]">Berkas *</label>
                         <Input
                             type="file"
-                            accept=".pdf,.jpg,.jpeg,.png"
+                            accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
                             onChange={(e) => setData('file', (e.target as HTMLInputElement).files?.[0] ?? null)}
                             className="mt-1"
                         />

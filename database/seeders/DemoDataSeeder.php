@@ -167,7 +167,7 @@ class DemoDataSeeder extends Seeder
         ]));
 
         $requirements = [
-            // A — Legalitas perusahaan
+            // A - Legalitas perusahaan
             ['code' => 'A_NIB', 'name' => 'NIB (Nomor Induk Berusaha)', 'group_code' => 'A', 'applies_to' => 'vessel', 'applicability' => null, 'is_conditional' => false, 'sort' => 1],
             ['code' => 'A_NPWP', 'name' => 'NPWP Badan', 'group_code' => 'A', 'applies_to' => 'vessel', 'applicability' => null, 'is_conditional' => false, 'sort' => 2],
             ['code' => 'A_AKTA', 'name' => 'Akta Pendirian & Perubahan', 'group_code' => 'A', 'applies_to' => 'vessel', 'applicability' => null, 'is_conditional' => false, 'sort' => 3],
@@ -175,14 +175,14 @@ class DemoDataSeeder extends Seeder
             ['code' => 'A_SIUP', 'name' => 'SIUP / OSS KBLI', 'group_code' => 'A', 'applies_to' => 'vessel', 'applicability' => null, 'is_conditional' => false, 'sort' => 5],
             ['code' => 'A_IZIN_OPERATOR', 'name' => 'Izin Operator / SIUPAL Perusahaan', 'group_code' => 'A', 'applies_to' => 'vessel', 'applicability' => null, 'is_conditional' => false, 'sort' => 6],
             ['code' => 'A_ISO', 'name' => 'Sertifikat ISO (opsional)', 'group_code' => 'A', 'applies_to' => 'vessel', 'applicability' => null, 'is_conditional' => true, 'sort' => 7],
-            // B — Identitas kapal
+            // B - Identitas kapal
             ['code' => 'B_STKB', 'name' => 'STKB / Surat Tanda Kebangsaan Kapal', 'group_code' => 'B', 'applies_to' => 'vessel', 'applicability' => null, 'is_conditional' => false, 'sort' => 10],
             ['code' => 'B_SURAT_UKUR', 'name' => 'Surat Ukur Kapal', 'group_code' => 'B', 'applies_to' => 'vessel', 'applicability' => null, 'is_conditional' => false, 'sort' => 11],
             ['code' => 'B_AKTA_KEPEMILIKAN', 'name' => 'Akta Kepemilikan Kapal', 'group_code' => 'B', 'applies_to' => 'vessel', 'applicability' => null, 'is_conditional' => false, 'sort' => 12],
             ['code' => 'B_CEK_FISIK', 'name' => 'Surat Keterangan Cek Fisik', 'group_code' => 'B', 'applies_to' => 'vessel', 'applicability' => null, 'is_conditional' => false, 'sort' => 13],
             ['code' => 'B_SHIP_PARTICULARS', 'name' => 'Ship Particulars', 'group_code' => 'B', 'applies_to' => 'vessel', 'applicability' => null, 'is_conditional' => false, 'sort' => 14],
             ['code' => 'B_CALLSIGN', 'name' => 'Keterangan Call Sign & MMSI', 'group_code' => 'B', 'applies_to' => 'vessel', 'applicability' => null, 'is_conditional' => false, 'sort' => 15],
-            // C — Sertifikat & keselamatan
+            // C - Sertifikat & keselamatan
             ['code' => 'C_SKL', 'name' => 'Sertifikat Kelayakan Layar (SKL)', 'group_code' => 'C', 'applies_to' => 'vessel', 'applicability' => null, 'is_conditional' => false, 'sort' => 20],
             ['code' => 'C_SART', 'name' => 'Sertifikat Keselamatan Pencarian & Penyelamatan', 'group_code' => 'C', 'applies_to' => 'vessel', 'applicability' => $vesselOnly(['kapal_penumpang']), 'is_conditional' => false, 'sort' => 21],
             ['code' => 'C_FIRE', 'name' => 'Sertifikat Alat Pemadam Kebakaran', 'group_code' => 'C', 'applies_to' => 'vessel', 'applicability' => null, 'is_conditional' => false, 'sort' => 22],
@@ -190,12 +190,12 @@ class DemoDataSeeder extends Seeder
             ['code' => 'C_PEMERIKSAAN_TAHUNAN', 'name' => 'Surat Keterangan Pemeriksaan Tahunan', 'group_code' => 'C', 'applies_to' => 'vessel', 'applicability' => null, 'is_conditional' => false, 'sort' => 24],
             ['code' => 'C_DRYDOCK', 'name' => 'Laporan Drydock / Docking', 'group_code' => 'C', 'applies_to' => 'vessel', 'applicability' => null, 'is_conditional' => false, 'sort' => 25],
             ['code' => 'C_ISPS', 'name' => 'Sertifikat ISPS', 'group_code' => 'C', 'applies_to' => 'vessel', 'applicability' => $vesselOnly(['kapal_penumpang']), 'is_conditional' => true, 'sort' => 26],
-            // D — Awak kapal
+            // D - Awak kapal
             ['code' => 'D_CREW_LIST', 'name' => 'Crew List', 'group_code' => 'D', 'applies_to' => 'vessel', 'applicability' => null, 'is_conditional' => false, 'sort' => 30],
             ['code' => 'D_SKK', 'name' => 'Sertifikat Kompetensi (SKK) Awak', 'group_code' => 'D', 'applies_to' => 'vessel', 'applicability' => null, 'is_conditional' => false, 'sort' => 31],
             ['code' => 'D_MEDICAL', 'name' => 'Surat Kesehatan Pelaut (Medical Fitness)', 'group_code' => 'D', 'applies_to' => 'vessel', 'applicability' => null, 'is_conditional' => false, 'sort' => 32],
             ['code' => 'D_BST', 'name' => 'Basic Safety Training (BST)', 'group_code' => 'D', 'applies_to' => 'vessel', 'applicability' => null, 'is_conditional' => false, 'sort' => 33],
-            // E — Dokumen perjalanan
+            // E - Dokumen perjalanan
             ['code' => 'E_SPB', 'name' => 'Permohonan SPB', 'group_code' => 'E', 'applies_to' => 'voyage', 'applicability' => null, 'is_conditional' => false, 'sort' => 40],
             ['code' => 'E_SURAT_NAKHODA', 'name' => 'Surat Pernyataan Nakhoda', 'group_code' => 'E', 'applies_to' => 'voyage', 'applicability' => null, 'is_conditional' => false, 'sort' => 41],
             ['code' => 'E_MANIFEST', 'name' => 'Manifest', 'group_code' => 'E', 'applies_to' => 'voyage', 'applicability' => null, 'is_conditional' => false, 'sort' => 42],
@@ -206,7 +206,7 @@ class DemoDataSeeder extends Seeder
             ['code' => 'E_UJI_MUTU', 'name' => 'Dokumen Uji Mutu Muatan', 'group_code' => 'E', 'applies_to' => 'voyage', 'applicability' => $vesselOnly(null, null, ['batu_bara']), 'is_conditional' => true, 'sort' => 47],
             ['code' => 'E_MANIFEST_PENUMPANG', 'name' => 'Manifest Penumpang', 'group_code' => 'E', 'applies_to' => 'voyage', 'applicability' => $vesselOnly(['kapal_penumpang']), 'is_conditional' => false, 'sort' => 48],
             ['code' => 'E_REKAP_TIKET', 'name' => 'Rekap Tiket / Reservasi', 'group_code' => 'E', 'applies_to' => 'voyage', 'applicability' => $vesselOnly(['kapal_penumpang']), 'is_conditional' => true, 'sort' => 49],
-            // F — Bukti operasional
+            // F - Bukti operasional
             ['code' => 'F_LAPORAN_BERANGKAT', 'name' => 'Laporan Keberangkatan', 'group_code' => 'F', 'applies_to' => 'voyage', 'applicability' => null, 'is_conditional' => false, 'sort' => 50],
             ['code' => 'F_LAPORAN_TIBA', 'name' => 'Laporan Kedatangan', 'group_code' => 'F', 'applies_to' => 'voyage', 'applicability' => null, 'is_conditional' => false, 'sort' => 51],
             ['code' => 'F_BUKTI_BONGKAR', 'name' => 'Bukti Bongkar Muat', 'group_code' => 'F', 'applies_to' => 'voyage', 'applicability' => $vesselOnly(['tongkang', 'tugboat']), 'is_conditional' => false, 'sort' => 52],
@@ -293,9 +293,9 @@ class DemoDataSeeder extends Seeder
 
         // [nama, tipe, navigasi, imo, mmsi, callsign, tahun, loa, beam, gt, dwt, kapasitas, satuan, mesin, bbm, baseline, pemilik, lokasi, status, catatan]
         $vessels = [
-            ['KM Prince Soya', 'kapal_penumpang', 'laut', '9110157', '525200166', 'PNSR', 1995, 95.70, 15.02, 3655, 763, 1800, 'penumpang', 'MAN B&W 8L32/40', 'MDO', 300, 'PT Bunga Teratai', 'Pelabuhan Samarinda', 'aktif', 'Ro-Ro penumpang (GRT 3655 per Crew List klien). Insiden kebakaran dek 1 Agustus 2026 — DEMO DATA.'],
+            ['KM Prince Soya', 'kapal_penumpang', 'laut', '9110157', '525200166', 'PNSR', 1995, 95.70, 15.02, 3655, 763, 1800, 'penumpang', 'MAN B&W 8L32/40', 'MDO', 300, 'PT Bunga Teratai', 'Pelabuhan Samarinda', 'aktif', 'Ro-Ro penumpang (GRT 3655 per Crew List klien). Insiden kebakaran dek 1 Agustus 2026 - DEMO DATA.'],
             ['TB Syukur 01', 'tugboat', 'laut', null, '525201001', 'PKSA1', 2012, 24.50, 7.20, 198, 90, null, null, '2 × Cummins KTA38', 'Diesel', 95, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
-            ['BG Syukur 03', 'tongkang', 'laut', null, '525201002', 'PKSB8', 2010, 60.00, 14.00, 3100, 4350, 4350, 'ton', '— (ditowel)', '—', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', 'Tongkang muatan umum (GT 3100 per Master Tracker).'],
+            ['BG Syukur 03', 'tongkang', 'laut', null, '525201002', 'PKSB8', 2010, 60.00, 14.00, 3100, 4350, 4350, 'ton', '- (ditowel)', '-', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', 'Tongkang muatan umum (GT 3100 per Master Tracker).'],
             ['TB Syukur 03', 'tugboat', 'laut', null, '525201003', 'PKSC2', 2016, 26.00, 8.00, 250, 120, null, null, '2 × CAT 3512B', 'Diesel', 110, 'PT Bunga Teratai', 'Pelabuhan Samarinda', 'aktif', null],
             ['KM Etam Bahari', 'kapal_penumpang', 'sungai_danau', null, '525201004', 'PKSD4', 2014, 42.00, 9.00, 320, 120, 320, 'penumpang', '2 × Mitsubishi S6R', 'Diesel', 160, 'PT Bunga Teratai', 'Dermaga Tenggarong', 'aktif', 'Pelayaran sungai Mahakam.'],
             ['TB Syukur 11', 'tugboat', 'laut', null, '525201012', 'PKSL2', 2011, 25.50, 7.60, 246, 110, null, null, '2 × CAT C18', 'Diesel', 100, 'PT Bunga Teratai', 'Pelabuhan Samarinda', 'aktif', null],
@@ -314,23 +314,23 @@ class DemoDataSeeder extends Seeder
             ['TB Syukur 75', 'tugboat', 'laut', null, '525201023', 'PKSW3', 2015, 26.80, 8.30, 274, 132, null, null, '2 × CAT 3512B', 'Diesel', 112, 'PT Bunga Teratai', 'Pelabuhan Samarinda', 'aktif', null],
             ['TB Syukur 78', 'tugboat', 'laut', null, '525201024', 'PKSX4', 2015, 26.90, 8.30, 274, 132, null, null, '2 × CAT 3512B', 'Diesel', 112, 'PT Bunga Teratai', 'Pelabuhan Samarinda', 'aktif', null],
             ['TB Syukur 82', 'tugboat', 'laut', null, '525201025', 'PKSY5', 2013, 24.80, 7.60, 231, 105, null, null, '2 × Yanmar 6EY', 'Diesel', 98, 'PT Bunga Teratai', 'Pelabuhan Samarinda', 'aktif', null],
-            ['BG Syukur 06', 'tongkang', 'sungai_danau', null, '525201008', 'PKSH8', 2015, 62.00, 14.50, 3103, 4350, 4350, 'ton', '— (ditowel)', '—', null, 'PT Bunga Teratai', 'Loa Buah, Samarinda', 'aktif', null],
-            ['BG Syukur 07', 'tongkang', 'laut', null, '525201009', 'PKSI9', 2011, 65.00, 15.00, 3107, 4350, 4350, 'ton', '— (ditowel)', '—', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
-            ['BG Syukur 09', 'tongkang', 'laut', null, '525201026', 'PKSZ6', 2012, 62.00, 14.50, 3103, 4350, 4350, 'ton', '— (ditowel)', '—', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
-            ['BG Syukur 29', 'tongkang', 'laut', null, '525201027', 'PKSA7', 2014, 63.00, 14.60, 3107, 4350, 4350, 'ton', '— (ditowel)', '—', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
-            ['BG Syukur 37', 'tongkang', 'laut', null, '525201028', 'PKSB9', 2014, 63.00, 14.60, 3107, 4350, 4350, 'ton', '— (ditowel)', '—', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
-            ['BG Syukur 47', 'tongkang', 'laut', null, '525201029', 'PKSC0', 2013, 66.00, 15.20, 3173, 4450, 4450, 'ton', '— (ditowel)', '—', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
-            ['BG Syukur 49', 'tongkang', 'laut', null, '525201030', 'PKSD1', 2016, 68.00, 15.50, 3379, 4750, 4750, 'ton', '— (ditowel)', '—', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
-            ['BG Syukur 53', 'tongkang', 'laut', null, '525201031', 'PKSE2', 2015, 64.00, 14.80, 3117, 4350, 4350, 'ton', '— (ditowel)', '—', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
-            ['BG Syukur 55', 'tongkang', 'laut', null, '525201032', 'PKSF3', 2013, 66.00, 15.20, 3173, 4450, 4450, 'ton', '— (ditowel)', '—', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
-            ['BG Syukur 57', 'tongkang', 'laut', null, '525201033', 'PKSG4', 2013, 66.00, 15.20, 3173, 4450, 4450, 'ton', '— (ditowel)', '—', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
-            ['BG Syukur 59', 'tongkang', 'laut', null, '525201034', 'PKSH5', 2015, 64.00, 14.80, 3117, 4350, 4350, 'ton', '— (ditowel)', '—', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
-            ['BG Syukur 61', 'tongkang', 'laut', null, '525201035', 'PKSJ6', 2015, 64.00, 14.80, 3117, 4350, 4350, 'ton', '— (ditowel)', '—', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
-            ['BG Syukur 71', 'tongkang', 'laut', null, '525201036', 'PKSK7', 2012, 61.00, 14.30, 3099, 4350, 4350, 'ton', '— (ditowel)', '—', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
-            ['BG Syukur 73', 'tongkang', 'laut', null, '525201037', 'PKSL8', 2012, 61.00, 14.30, 3099, 4350, 4350, 'ton', '— (ditowel)', '—', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
-            ['BG Syukur 80', 'tongkang', 'laut', null, '525201038', 'PKSM9', 2017, 67.00, 15.30, 3178, 4450, 4450, 'ton', '— (ditowel)', '—', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', 'Belum ada berkas fisik di Dokumen_Kapal.'],
-            ['BG Syukur 81', 'tongkang', 'laut', null, '525201039', 'PKSN0', 2017, 69.00, 15.60, 3204, 4500, 4500, 'ton', '— (ditowel)', '—', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
-            ['BG Syukur 115', 'tongkang', 'laut', null, '525201040', 'PKSP1', 2016, 62.00, 14.50, 3103, 4350, 4350, 'ton', '— (ditowel)', '—', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
+            ['BG Syukur 06', 'tongkang', 'sungai_danau', null, '525201008', 'PKSH8', 2015, 62.00, 14.50, 3103, 4350, 4350, 'ton', '- (ditowel)', '-', null, 'PT Bunga Teratai', 'Loa Buah, Samarinda', 'aktif', null],
+            ['BG Syukur 07', 'tongkang', 'laut', null, '525201009', 'PKSI9', 2011, 65.00, 15.00, 3107, 4350, 4350, 'ton', '- (ditowel)', '-', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
+            ['BG Syukur 09', 'tongkang', 'laut', null, '525201026', 'PKSZ6', 2012, 62.00, 14.50, 3103, 4350, 4350, 'ton', '- (ditowel)', '-', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
+            ['BG Syukur 29', 'tongkang', 'laut', null, '525201027', 'PKSA7', 2014, 63.00, 14.60, 3107, 4350, 4350, 'ton', '- (ditowel)', '-', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
+            ['BG Syukur 37', 'tongkang', 'laut', null, '525201028', 'PKSB9', 2014, 63.00, 14.60, 3107, 4350, 4350, 'ton', '- (ditowel)', '-', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
+            ['BG Syukur 47', 'tongkang', 'laut', null, '525201029', 'PKSC0', 2013, 66.00, 15.20, 3173, 4450, 4450, 'ton', '- (ditowel)', '-', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
+            ['BG Syukur 49', 'tongkang', 'laut', null, '525201030', 'PKSD1', 2016, 68.00, 15.50, 3379, 4750, 4750, 'ton', '- (ditowel)', '-', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
+            ['BG Syukur 53', 'tongkang', 'laut', null, '525201031', 'PKSE2', 2015, 64.00, 14.80, 3117, 4350, 4350, 'ton', '- (ditowel)', '-', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
+            ['BG Syukur 55', 'tongkang', 'laut', null, '525201032', 'PKSF3', 2013, 66.00, 15.20, 3173, 4450, 4450, 'ton', '- (ditowel)', '-', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
+            ['BG Syukur 57', 'tongkang', 'laut', null, '525201033', 'PKSG4', 2013, 66.00, 15.20, 3173, 4450, 4450, 'ton', '- (ditowel)', '-', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
+            ['BG Syukur 59', 'tongkang', 'laut', null, '525201034', 'PKSH5', 2015, 64.00, 14.80, 3117, 4350, 4350, 'ton', '- (ditowel)', '-', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
+            ['BG Syukur 61', 'tongkang', 'laut', null, '525201035', 'PKSJ6', 2015, 64.00, 14.80, 3117, 4350, 4350, 'ton', '- (ditowel)', '-', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
+            ['BG Syukur 71', 'tongkang', 'laut', null, '525201036', 'PKSK7', 2012, 61.00, 14.30, 3099, 4350, 4350, 'ton', '- (ditowel)', '-', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
+            ['BG Syukur 73', 'tongkang', 'laut', null, '525201037', 'PKSL8', 2012, 61.00, 14.30, 3099, 4350, 4350, 'ton', '- (ditowel)', '-', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
+            ['BG Syukur 80', 'tongkang', 'laut', null, '525201038', 'PKSM9', 2017, 67.00, 15.30, 3178, 4450, 4450, 'ton', '- (ditowel)', '-', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', 'Belum ada berkas fisik di Dokumen_Kapal.'],
+            ['BG Syukur 81', 'tongkang', 'laut', null, '525201039', 'PKSN0', 2017, 69.00, 15.60, 3204, 4500, 4500, 'ton', '- (ditowel)', '-', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
+            ['BG Syukur 115', 'tongkang', 'laut', null, '525201040', 'PKSP1', 2016, 62.00, 14.50, 3103, 4350, 4350, 'ton', '- (ditowel)', '-', null, 'PT Bunga Teratai', 'Sungai Kunjang, Samarinda', 'aktif', null],
             ['KM Tata Armada 01', 'tugboat', 'laut', null, '525201041', 'PKSQ2', 2015, 24.00, 7.30, 260, 115, null, null, '2 × CAT C18', 'Diesel', 100, 'PT Tata Armada Bersama', 'Pelabuhan Samarinda', 'aktif', 'Kapal milik PT Tata Armada Bersama (SIUPAL pada materi Dokumen_Kapal), dioperasikan PT Bunga Teratai.'],
         ];
 
@@ -394,7 +394,7 @@ class DemoDataSeeder extends Seeder
         // --- Dokumen perusahaan (kelompok A) ---
         $companyDocs = [
             // req_code, nama, nomor, kategori, expiry (null = tanpa masa berlaku), status
-            ['A_NIB', 'NIB — Nomor Induk Berusaha', 'NIB-DEMO-001123', 'A2', null, 'verified'],
+            ['A_NIB', 'NIB - Nomor Induk Berusaha', 'NIB-DEMO-001123', 'A2', null, 'verified'],
             ['A_NPWP', 'NPWP Badan PT Bunga Teratai', '00.000.000.0-000.000', 'A1', null, 'verified'],
             ['A_AKTA', 'Akta Pendirian & Perubahan Perseroan', 'AKTA-2018-DEMO', 'A1', null, 'verified'],
             ['A_SK_MENKUMHAM', 'SK Kemenkumham Pendirian Perseroan', 'AHU-001123.AH.01.01', 'A1', null, 'verified'],
@@ -416,14 +416,14 @@ class DemoDataSeeder extends Seeder
                 'verification_status' => $d[5],
                 'uploaded_by' => $uploader->id,
                 'responsible_person' => 'Staf Dokumen',
-                'archive_location' => 'Lemari Arsip A — Kantor Pusat',
+                'archive_location' => 'Lemari Arsip A - Kantor Pusat',
             ]);
             $this->createVersion($doc, $uploader, 'Unggahan awal');
         }
 
         // --- Dokumen per kapal (B, C, D) ---
         $requirementMeta = [
-            'B_STKB' => ['STKB — Surat Tanda Kebangsaan Kapal', 'B1', now()->addYears(3)],
+            'B_STKB' => ['STKB - Surat Tanda Kebangsaan Kapal', 'B1', now()->addYears(3)],
             'B_SURAT_UKUR' => ['Surat Ukur Kapal', 'B2', null],
             'B_AKTA_KEPEMILIKAN' => ['Akta Kepemilikan Kapal', 'B1', null],
             'B_CEK_FISIK' => ['Surat Keterangan Cek Fisik', 'B2', now()->addMonths(11)],
@@ -511,7 +511,7 @@ class DemoDataSeeder extends Seeder
                     'verification_status' => $status,
                     'uploaded_by' => $uploader->id,
                     'responsible_person' => 'Staf Dokumen',
-                    'archive_location' => 'Lemari Arsip B — Folder '.$vessel->vessel_name,
+                    'archive_location' => 'Lemari Arsip B - Folder '.$vessel->vessel_name,
                     'notes' => $status === 'under_review' ? 'Menunggu pemeriksaan supervisor.' : null,
                 ]);
                 $this->createVersion($doc, $uploader, 'Unggahan awal');
@@ -532,7 +532,7 @@ class DemoDataSeeder extends Seeder
 
     private function createVersion(\App\Models\Document $doc, User $uploader, string $note): void
     {
-        // file demo placeholder (tanpa file fisik — unduh menampilkan 404 hingga upload nyata)
+        // file demo placeholder (tanpa file fisik - unduh menampilkan 404 hingga upload nyata)
         $version = \App\Models\DocumentVersion::create([
             'document_id' => $doc->id,
             'version_number' => 1,
@@ -829,7 +829,7 @@ class DemoDataSeeder extends Seeder
 
         $letters = require __DIR__.'/data/crew_letters.php';
 
-        // Contoh Surat Pemberhentian (MUTASI OFF) 0105/BT-OFF/X/2026 — Fransiskho K.A Lumape
+        // Contoh Surat Pemberhentian (MUTASI OFF) 0105/BT-OFF/X/2026 - Fransiskho K.A Lumape
         $mutOff = $letters['mutasi_off_sample'] ?? null;
         if ($mutOff && ! empty($mutOff['name'])) {
             $crew = null;
@@ -910,7 +910,7 @@ class DemoDataSeeder extends Seeder
                 'nit' => $k['nit'],
                 'joined_on' => $this->asDate($k['pkl_date']),
                 'rank' => $rank,
-                'base_salary' => 0, // kadet prala — tanpa gaji pokok
+                'base_salary' => 0, // kadet prala - tanpa gaji pokok
                 'status' => $active ? 'aktif' : 'selesai',
             ]);
 
@@ -1039,7 +1039,7 @@ class DemoDataSeeder extends Seeder
                 'npwp' => sprintf('0%d.%03d.%03d.0-%02d.%03d', mt_rand(1, 99), mt_rand(100, 999), mt_rand(100, 999), mt_rand(10, 99), crc32($name) % 1000),
                 'address' => 'Samarinda, Kalimantan Timur',
                 'phone' => '0541-'.mt_rand(200000, 999999),
-                'notes' => 'DEMO DATA — sektor '.$note,
+                'notes' => 'DEMO DATA - sektor '.$note,
             ]);
         }
 
@@ -1145,7 +1145,7 @@ class DemoDataSeeder extends Seeder
                     continue;
                 }
                 $doc = \App\Models\Document::create([
-                    'document_name' => $req->name.' — '.$voyage->voyage_code,
+                    'document_name' => $req->name.' - '.$voyage->voyage_code,
                     'category_id' => $cat->id,
                     'document_number' => $voyage->voyage_code.'-'.str_replace('E_', '', str_replace('F_', '', $code)),
                     'owner_type' => 'vessel',
@@ -1182,7 +1182,7 @@ class DemoDataSeeder extends Seeder
                             'approver_id' => $supervisor?->id,
                             'approval_scope' => 'internal',
                             'approval_status' => 'approved',
-                            'comments' => 'Berkas lengkap — DEMO DATA',
+                            'comments' => 'Berkas lengkap - DEMO DATA',
                             'decision_timestamp' => $departAt->copy()->subDay(),
                         ]);
                         continue;
@@ -1203,7 +1203,7 @@ class DemoDataSeeder extends Seeder
                     );
                     foreach ($rest as $s) {
                         $workflow->transition($voyage, $s, $s === 'ready_for_departure'
-                            ? 'Override kesiapan awak (seed — roster diverifikasi dari materi klien).'
+                            ? 'Override kesiapan awak (seed - roster diverifikasi dari materi klien).'
                             : null);
                     }
                 }
@@ -1260,7 +1260,7 @@ class DemoDataSeeder extends Seeder
                     continue;
                 }
                 $doc = \App\Models\Document::create([
-                    'document_name' => $req->name.' — '.$voyage->voyage_code,
+                    'document_name' => $req->name.' - '.$voyage->voyage_code,
                     'category_id' => $cat->id,
                     'document_number' => $voyage->voyage_code.'-P',
                     'owner_type' => 'vessel',
@@ -1295,7 +1295,7 @@ class DemoDataSeeder extends Seeder
                     continue;
                 }
                 $workflow->transition($voyage, $s, $s === 'ready_for_departure'
-                    ? 'Override kesiapan awak (seed — roster penumpang diverifikasi).'
+                    ? 'Override kesiapan awak (seed - roster penumpang diverifikasi).'
                     : null);
             }
 
@@ -1417,7 +1417,7 @@ class DemoDataSeeder extends Seeder
                 'pph23_amount' => $pph23,
                 'total' => $total,
                 'created_by' => $ops->id,
-                'notes' => 'DEMO DATA — jasa '.$service->name.($voyage ? ' untuk '.$voyage->voyage_code : ''),
+                'notes' => 'DEMO DATA - jasa '.$service->name.($voyage ? ' untuk '.$voyage->voyage_code : ''),
             ]);
             \App\Models\InvoiceItem::create([
                 'invoice_id' => $invoice->id,
@@ -1508,13 +1508,13 @@ class DemoDataSeeder extends Seeder
             'category' => 'lainnya',
             'address' => 'Samarinda, Kalimantan Timur',
             'phone' => '0541-'.mt_rand(200000, 999999),
-            'notes' => 'DEMO DATA — pemandu & assist Jetty Senyiur (materi assist klien).',
+            'notes' => 'DEMO DATA - pemandu & assist Jetty Senyiur (materi assist klien).',
         ]);
         $supplierCo = \App\Models\Supplier::firstOrCreate(['name' => 'PELINDO & JASA PELABUHAN'], [
             'category' => 'lainnya',
             'address' => 'Samarinda, Kalimantan Timur',
             'phone' => '0541-'.mt_rand(200000, 999999),
-            'notes' => 'DEMO DATA — jasa pelabuhan/keagenan (materi INVOICE CO + Pelindo Jembatan).',
+            'notes' => 'DEMO DATA - jasa pelabuhan/keagenan (materi INVOICE CO + Pelindo Jembatan).',
         ]);
         $supplierSparepart = \App\Models\Supplier::where('category', 'sparepart')->first();
         $supplierBengkel = \App\Models\Supplier::where('category', 'bengkel')->first();
@@ -1522,7 +1522,7 @@ class DemoDataSeeder extends Seeder
         $billSpecs = [];
         foreach (array_slice(require __DIR__.'/data/assist.php', 0, 16) as $a) {
             $issue = $a['date'] ? \Carbon\Carbon::parse($a['date']) : now()->subMonths(3);
-            $desc = 'Jasa Assist/Tambat/Pandu — '.$a['vessel'].($a['port'] ? ' ('.$a['port'].')' : '').($a['spal'] ? ' | SPAL '.$a['spal'] : '');
+            $desc = 'Jasa Assist/Tambat/Pandu - '.$a['vessel'].($a['port'] ? ' ('.$a['port'].')' : '').($a['spal'] ? ' | SPAL '.$a['spal'] : '');
             $billSpecs[] = ['assist', $supplierAssist, $a['amount'], $desc, $issue, true];
         }
         // Tagihan jasa keagenan/NOTA DEBET dari materi INVOICE CO (beban, outstanding)
@@ -1559,7 +1559,7 @@ class DemoDataSeeder extends Seeder
                 'ppn_amount' => $ppn,
                 'pph_withheld' => 0,
                 'total' => $total,
-                'notes' => 'DEMO DATA — '.$desc,
+                'notes' => 'DEMO DATA - '.$desc,
             ]);
 
             $expenseCode = match ($category) {
@@ -1575,7 +1575,7 @@ class DemoDataSeeder extends Seeder
                     ['account' => '1200', 'debit' => $ppn],
                     ['account' => '2100', 'credit' => $total],
                 ],
-                "Bill {$bill->number} — {$desc}",
+                "Bill {$bill->number} - {$desc}",
                 'bill',
                 $bill->id,
                 $issue->toDateString(),
@@ -1586,7 +1586,7 @@ class DemoDataSeeder extends Seeder
                 'ref_id' => $bill->id,
                 'due_date' => $issue->copy()->addDays(21)->toDateString(),
                 'amount' => $total,
-                'description' => "Bayar bill {$bill->number} — {$desc}",
+                'description' => "Bayar bill {$bill->number} - {$desc}",
                 'status' => 'menunggu',
             ]);
 
@@ -1638,7 +1638,9 @@ class DemoDataSeeder extends Seeder
         $payrollService = app(\App\Services\PayrollService::class);
         $journal = app(\App\Services\JournalService::class);
 
-        foreach (range(5, 0) as $offset) {
+        // Hanya bulan-bulan yang sudah lewat; periode berjalan dibiarkan kosong
+        // agar alur generate -> approval -> bayar di modul Payroll/Keuangan bisa dipakai.
+        foreach (range(6, 1) as $offset) {
             $periodDate = now()->subMonths($offset);
             $period = \App\Models\PayrollPeriod::create([
                 'year_month' => $periodDate->format('Y-m'),
@@ -1646,48 +1648,24 @@ class DemoDataSeeder extends Seeder
             ]);
             $payrollService->generate($period);
 
-            $gross = (float) $period->entries()->sum('gaji_pokok') + (float) $period->entries()->sum('tunjangan');
-            $bpjs = (float) $period->entries()->sum('bpjs');
             $pph = (float) $period->entries()->sum('pph21');
             $netto = (float) $period->entries()->sum('total');
 
-            $journal->post(
-                [
-                    ['account' => '5200', 'debit' => $gross],
-                    ['account' => '2100', 'credit' => $bpjs],
-                    ['account' => '2101', 'credit' => $pph],
-                    ['account' => '1003', 'credit' => $netto],
-                ],
-                "Gaji & upah {$period->year_month} (payroll DEMO)",
-                'payroll',
-                $period->id,
-                $periodDate->copy()->startOfMonth()->addDays(25)->toDateString(),
-            );
+            $payrollService->post($period, '1003');
 
-            $period->update(['status' => 'posted', 'posted_at' => $periodDate->copy()->addDays(25), 'posted_by' => $finance->id]);
-            $period->entries()->update(['status' => 'posted', 'paid_at' => $periodDate->copy()->addDays(25)->toDateString()]);
-
-            if ($pph > 0) {
-                \App\Models\WithholdingTax::create([
-                    'type' => 'pph21',
-                    'period' => $period->year_month,
-                    'date' => $periodDate->copy()->addDays(25)->toDateString(),
-                    'base_amount' => $gross,
-                    'rate' => round($pph / max($gross, 1) * 100, 2),
-                    'tax_amount' => $pph,
-                    'counterparty' => 'Karyawan & ABK — '.$period->year_month,
-                    'ref_type' => 'payroll',
-                    'ref_id' => $period->id,
-                    'status' => $offset > 1 ? 'setor' : 'tercatat',
-                    'paid_at' => $offset > 1 ? $periodDate->copy()->addDays(28)->toDateString() : null,
-                ]);
-            }
+            $period->update(['posted_at' => $periodDate->copy()->addDays(25), 'posted_by' => $finance->id]);
+            $period->entries()->update(['paid_at' => $periodDate->copy()->addDays(25)->toDateString()]);
+            \App\Models\WithholdingTax::where('ref_type', 'payroll')->where('ref_id', $period->id)->update([
+                'date' => $periodDate->copy()->addDays(25)->toDateString(),
+                'status' => $offset > 1 ? 'setor' : 'tercatat',
+                'paid_at' => $offset > 1 ? $periodDate->copy()->addDays(28)->toDateString() : null,
+            ]);
 
             \App\Models\CashAccount::where('name', 'Bank Mandiri Payroll')->decrement('balance', $netto);
         }
     }
 
-    /** ~70 log trip BBM (tug & kapal penumpang) — 6 bulan, ~15% tidak normal. */
+    /** ~70 log trip BBM (tug & kapal penumpang) - 6 bulan, ~15% tidak normal. */
     private function seedFuelLogs(): void
     {
         if (\App\Models\FuelLog::count() > 0) {
@@ -1759,7 +1737,7 @@ class DemoDataSeeder extends Seeder
     {
         $ops = User::where('email', 'ops@bungateratai.id')->value('id');
 
-        // Kondisi tongkang (deck/tambat) — kapal yang belum punya kondisi
+        // Kondisi tongkang (deck/tambat) - kapal yang belum punya kondisi
         foreach (\App\Models\Vessel::whereDoesntHave('conditions')->get() as $vessel) {
             foreach (range(1, 3) as $k) {
                 $score = mt_rand(70, 96);
@@ -1938,7 +1916,7 @@ class DemoDataSeeder extends Seeder
                 'approver_id' => $supervisor->id,
                 'approval_scope' => 'internal',
                 'approval_status' => 'approved',
-                'comments' => ['Berkas lengkap.', 'Nomor & masa berlaku sesuai.', 'Verifikasi lulus — DEMO DATA.'][mt_rand(0, 2)],
+                'comments' => ['Berkas lengkap.', 'Nomor & masa berlaku sesuai.', 'Verifikasi lulus - DEMO DATA.'][mt_rand(0, 2)],
                 'decision_timestamp' => $doc->updated_at ?? now()->subDays(mt_rand(1, 60)),
             ]);
         }
@@ -1953,13 +1931,13 @@ class DemoDataSeeder extends Seeder
                 'approver_id' => $supervisor->id,
                 'approval_scope' => 'internal',
                 'approval_status' => 'revision_required',
-                'comments' => 'Nomor dokumen tidak terbaca jelas pada scan — unggah ulang.',
+                'comments' => 'Nomor dokumen tidak terbaca jelas pada scan - unggah ulang.',
                 'decision_timestamp' => $doc->updated_at ?? now()->subDays(mt_rand(1, 20)),
             ]);
         }
     }
 
-    /** 16 master template dokumen terbit + arsip (pola nomor sesuai materi klien — SPAL/Invoice/Keagenan/PO/Crewing). */
+    /** 16 master template dokumen terbit + arsip (pola nomor sesuai materi klien - SPAL/Invoice/Keagenan/PO/Crewing). */
     private function seedDocumentTemplates(): void
     {
         if (\App\Models\DocumentTemplate::count() > 0) {
@@ -1977,7 +1955,7 @@ class DemoDataSeeder extends Seeder
             ['REKAP_NOTA', 'Rekap Nota', 'laporan', 'rekap_nota', 'RN/{bulan_romawi}/{tahun}', null, false],
             ['OUTSTANDING', 'Rencana Pembayaran Outstanding', 'laporan', 'outstanding', 'OUT/{bulan_romawi}/{tahun}', null, false],
             ['SURAT_UMUM', 'Surat Umum (Kop PT Bunga Teratai)', 'surat', 'generic_letter', '{seq}/BT/{bulan_romawi}/{tahun}', 'ARS/SU/{tahun}/{seq}', true],
-            // Crewing (materi CREWING) — counter diinit dari nomor materi terakhir
+            // Crewing (materi CREWING) - counter diinit dari nomor materi terakhir
             ['OFF_CREW', 'Surat Pemberhentian Awak Kapal (Mutasi OFF)', 'surat', 'surat_crew', '{seq4}/BT-OFF/{bulan_romawi}/{tahun}', 'ARS/OFF/{tahun}/{seq}', false],
             ['SIJIL_ON', 'Permohonan Sijil ON/OFF Kesyahbandaran', 'surat', 'surat_crew', '{seq4}/AG/BT-ADM/{bulan_romawi}/{tahun}', 'ARS/AGT/{tahun}/{seq}', false],
             ['MUTASI_CREW', 'Surat Mutasi Awak Kapal', 'surat', 'surat_crew', '{seq_raw}/BT-MI/{bulan_romawi}/{tahun}', 'ARS/MI/{tahun}/{seq}', false],
@@ -2013,7 +1991,7 @@ class DemoDataSeeder extends Seeder
                 'enabled' => true,
                 'is_generic_letter' => $generic,
                 'defaults' => [
-                    'bank' => 'Bank BRI Cab. Samarinda 1 — a/c 0082 01000 409 309 a.n. PT Bunga Teratai',
+                    'bank' => 'Bank BRI Cab. Samarinda 1 - a/c 0082 01000 409 309 a.n. PT Bunga Teratai',
                     'penandatangan' => 'H. Syarif',
                     'jabatan_ttd' => 'Direktur',
                     'ppn_rate' => 11,
@@ -2100,7 +2078,7 @@ class DemoDataSeeder extends Seeder
                     continue;
                 }
                 $entry = $entries[$trackerCode];
-                $updates = ['document_name' => $entry['name'].' — '.$vessel->vessel_name];
+                $updates = ['document_name' => $entry['name'].' - '.$vessel->vessel_name];
                 $expiryDate = is_numeric($entry['exp'] ?? null) ? $serialToDate($entry['exp']) : null;
 
                 if (($entry['exp'] ?? null) === 'Permanent') {
@@ -2116,7 +2094,7 @@ class DemoDataSeeder extends Seeder
                         $expiry = \Carbon\Carbon::parse($expiryDate);
                         // Tanggal tracker adalah tanggal absolut materi klien. Supaya target
                         // demo (34 siap / 5 tindak lanjut) tetap stabil seiring waktu, dokumen
-                        // yang sudah lewat digulir ke tahun berikutnya — kecuali kapal yang
+                        // yang sudah lewat digulir ke tahun berikutnya - kecuali kapal yang
                         // memang dirancang memiliki dokumen kedaluwarsa/kurang.
                         if (! in_array($vessel->vessel_name, self::FOLLOW_UP_VESSELS, true)) {
                             while ($expiry->lt(now()->startOfDay())) {
@@ -2182,7 +2160,7 @@ class DemoDataSeeder extends Seeder
             'contract_no' => '104/BT-SLM/FC/S.2303/IX/2026',
             'external_approval_status' => 'terkonfirmasi',
             'external_approval_evidence' => 'documents/demo-spal-104-ksop.pdf',
-            'notes' => 'DEMO DATA dari materi klien: SPAL 104 Sinar Laut Maritim — Silica sand 7.500 MT.',
+            'notes' => 'DEMO DATA dari materi klien: SPAL 104 Sinar Laut Maritim - Silica sand 7.500 MT.',
             // Charter fields
             'spal_number' => '104/BT-SLM/FC/S.2303/IX/2026',
             'spal_date' => '2026-09-28',
@@ -2236,10 +2214,10 @@ class DemoDataSeeder extends Seeder
         // Dokumen perjalanan: SI, SPAL, manifest, dsr
         $spalDoc = null;
         foreach ([
-            ['E_INSTRUKSI', 'SHIP INSTRUCTION — Sinar Laut Maritim'],
+            ['E_INSTRUKSI', 'SHIP INSTRUCTION - Sinar Laut Maritim'],
             ['E_KONTRAK', 'SPAL 104/BT-SLM/FC/S.2303/IX/2026 (materai & ttd)'],
             ['E_MANIFEST', 'Manifest Silica Sand 7.500 MT'],
-            ['F_LAPORAN_BERANGKAT', 'DSR Nakhoda — 7.539,27 MT (Lolak, Manado)'],
+            ['F_LAPORAN_BERANGKAT', 'DSR Nakhoda - 7.539,27 MT (Lolak, Manado)'],
         ] as [$code, $name]) {
             $req = \App\Models\DocumentRequirement::where('code', $code)->first();
             $cat = \App\Models\DocumentCategory::where('group_code', $req?->group_code)->first();
@@ -2257,7 +2235,7 @@ class DemoDataSeeder extends Seeder
                 'has_expiry' => false,
                 'verification_status' => 'verified',
                 'uploaded_by' => $ops->id,
-                'notes' => 'DEMO DATA — dokumen SPAL 104 dari materi klien.',
+                'notes' => 'DEMO DATA - dokumen SPAL 104 dari materi klien.',
             ]);
             $this->createVersion($doc, $ops, 'Dokumen SPAL 104');
             $voyage->documents()->attach($doc->id);
@@ -2266,7 +2244,7 @@ class DemoDataSeeder extends Seeder
             }
         }
 
-        // Invoice 197 (DP 50%) & 211 (Pelunasan) — nomor & nominal persis INVOICE.xlsx
+        // Invoice 197 (DP 50%) & 211 (Pelunasan) - nomor & nominal persis INVOICE.xlsx
         foreach ([
             ['197', 'dp', \Carbon\Carbon::parse('2026-10-01'), 468750000, 5],
             ['211', 'pelunasan', \Carbon\Carbon::parse('2026-10-16'), 473658750, 6],
@@ -2291,7 +2269,7 @@ class DemoDataSeeder extends Seeder
                 'fp_number' => '010.045-777.'.$invNo.'.2026',
                 'created_by' => $finance?->id,
                 'notes' => $kind === 'pelunasan'
-                    ? 'Pelunasan 50% sisa — lampir DSR 7.539,27 MT (DEMO).'
+                    ? 'Pelunasan 50% sisa - lampir DSR 7.539,27 MT (DEMO).'
                     : 'DP 50% saat kapal tiba jetty muat (DEMO).',
             ]);
             \App\Models\InvoiceItem::create([
@@ -2320,7 +2298,7 @@ class DemoDataSeeder extends Seeder
             ]);
         }
 
-        // Penunjukan keagenan 040 (muat, Kutai Lama) & 044 (bongkar, Bolaang Mangondow) — persis dokumen klien
+        // Penunjukan keagenan 040 (muat, Kutai Lama) & 044 (bongkar, Bolaang Mangondow) - persis dokumen klien
         foreach ([
             ['muat', 'Kutai Lama', 'PT. Sinar Laut Maritim', '2026-09-30', 'TB Syukur 23', '040/BT-SLM/AG/IX/2026'],
             ['bongkar', 'Bolaang Mangondow', 'PT. Tujuh Tunas Satu Samudera', '2026-10-15', 'BG Syukur 03', '044/BT-TTSS/AG/X/2026'],
@@ -2339,7 +2317,7 @@ class DemoDataSeeder extends Seeder
             ]);
 
             $doc = \App\Models\Document::create([
-                'document_name' => "Penunjukan Keagenan ({$portType}) — {$portName}",
+                'document_name' => "Penunjukan Keagenan ({$portType}) - {$portName}",
                 'category_id' => \App\Models\DocumentCategory::where('group_code', 'E')->value('id'),
                 'document_number' => $agency->letter_no,
                 'owner_type' => 'vessel',
@@ -2355,7 +2333,7 @@ class DemoDataSeeder extends Seeder
             $voyage->documents()->attach($doc->id);
         }
 
-        $workflow->transition($voyage, 'ready_for_departure', 'Override kesiapan awak (seed — roster SPAL 104 diverifikasi dari materi klien).');
+        $workflow->transition($voyage, 'ready_for_departure', 'Override kesiapan awak (seed - roster SPAL 104 diverifikasi dari materi klien).');
         $workflow->transition($voyage->fresh(), 'departed');
         $workflow->transition($voyage->fresh(), 'in_transit');
         $workflow->transition($voyage->fresh(), 'arrived');
@@ -2397,19 +2375,19 @@ class DemoDataSeeder extends Seeder
                 'category' => $cat,
                 'address' => 'Samarinda, Kalimantan Timur',
                 'phone' => '0541-'.mt_rand(200000, 999999),
-                'notes' => 'DEMO DATA — toko materi REKAP NOTA klien.',
+                'notes' => 'DEMO DATA - toko materi REKAP NOTA klien.',
             ]);
         }
         \App\Models\Supplier::firstOrCreate(['name' => 'TIGA BERLIAN'], [
             'category' => 'sparepart',
             'address' => 'Samarinda, Kalimantan Timur',
             'phone' => '0541-'.mt_rand(200000, 999999),
-            'notes' => 'DEMO DATA — supplier PO 003 materi klien.',
+            'notes' => 'DEMO DATA - supplier PO 003 materi klien.',
         ]);
 
         // 8 PO persis materi (sheet 001-58 .. 008-30): nomor, tgl, supplier, unit, item
         $pos = require __DIR__.'/data/pos.php';
-        $billSeq = 99; // 0100+ — tidak bentrok dgn BILL-2026-00xx dari seedFinanceHistory
+        $billSeq = 99; // 0100+ - tidak bentrok dgn BILL-2026-00xx dari seedFinanceHistory
 
         foreach ($pos as $poKey => $p) {
             $supplier = \App\Models\Supplier::where('name', trim($p['supplier']))->first()
@@ -2417,7 +2395,7 @@ class DemoDataSeeder extends Seeder
                     'category' => 'lainnya',
                     'address' => 'Samarinda, Kalimantan Timur',
                     'phone' => '0541-'.mt_rand(200000, 999999),
-                    'notes' => 'DEMO DATA — toko dari materi PO TB SYUKUR 2026.',
+                    'notes' => 'DEMO DATA - toko dari materi PO TB SYUKUR 2026.',
                 ]);
             $vesselId = $this->resolveVesselId($p['vessel']);
             $orderDate = $p['date'] ? \Carbon\Carbon::parse($p['date']) : now()->subMonths(3);
@@ -2431,7 +2409,7 @@ class DemoDataSeeder extends Seeder
                 'dept' => $p['dept'] ?? 'ENGINE',
                 'status' => 'diterima',
                 'subtotal' => 0,
-                'notes' => 'DEMO DATA — PO dari materi klien PO TB SYUKUR 2026 (sheet '.$p['sheet'].').',
+                'notes' => 'DEMO DATA - PO dari materi klien PO TB SYUKUR 2026 (sheet '.$p['sheet'].').',
                 'created_by' => $ops?->id,
             ]);
 
@@ -2460,7 +2438,7 @@ class DemoDataSeeder extends Seeder
                 // PDF gagal tidak menggagalkan seed
             }
 
-            // Bill dari PO — hanya subtotal > 0 (materi 002–004 belum diisi harganya);
+            // Bill dari PO - hanya subtotal > 0 (materi 002–004 belum diisi harganya);
             // PO 001 lunas dgn cek/BG (materi Outstanding), sisanya outstanding.
             if ($subtotal > 0) {
                 $ppn = round($subtotal * 0.11);
@@ -2497,7 +2475,7 @@ class DemoDataSeeder extends Seeder
                 \App\Models\PaymentSchedule::create([
                     'ref_type' => 'bill', 'ref_id' => $bill->id,
                     'due_date' => $due->toDateString(), 'amount' => $total,
-                    'description' => "Bayar bill {$bill->number} — ".trim($p['supplier'])." (PO {$po->po_number})",
+                    'description' => "Bayar bill {$bill->number} - ".trim($p['supplier'])." (PO {$po->po_number})",
                     'status' => $paid ? 'lunas' : 'menunggu',
                     'paid_at' => $paid ? $due->toDateString() : null,
                 ]);
@@ -2541,7 +2519,7 @@ class DemoDataSeeder extends Seeder
                 'ppn_amount' => 1257663,
                 'total' => $amount,
                 'paid_amount' => 4000000,
-                'notes' => 'DEMO DATA — nota Delta Artha Nusa Rp 12.690.963 (materi REKAP NOTA klien).',
+                'notes' => 'DEMO DATA - nota Delta Artha Nusa Rp 12.690.963 (materi REKAP NOTA klien).',
             ]);
             $journal->post(
                 [['account' => '5100', 'debit' => 11433300], ['account' => '1200', 'debit' => 1257663], ['account' => '2100', 'credit' => $amount]],
@@ -2574,7 +2552,7 @@ class DemoDataSeeder extends Seeder
         }
     }
 
-    /** Arsip SPT Unifikasi — SEMUA 30 file asli (folder Jan–Jun materi klien). */
+    /** Arsip SPT Unifikasi - SEMUA 30 file asli (folder Jan–Jun materi klien). */
     private function seedSptArchive(): void
     {
         if (\App\Models\Document::where('document_name', 'like', '%SPT_Unifikasi%')->count() > 0) {
@@ -2606,8 +2584,8 @@ class DemoDataSeeder extends Seeder
                     'verification_status' => 'verified',
                     'uploaded_by' => $uploader->id,
                     'responsible_person' => 'Staf Keuangan',
-                    'archive_location' => 'Arsip Pajak — folder per bulan (DEMO dari nama file klien)',
-                    'notes' => 'Arsip SPT Unifikasi bulanan hasil cetak DJP — DEMO DATA.',
+                    'archive_location' => 'Arsip Pajak - folder per bulan (DEMO dari nama file klien)',
+                    'notes' => 'Arsip SPT Unifikasi bulanan hasil cetak DJP - DEMO DATA.',
                 ]);
             }
         }
@@ -2636,7 +2614,7 @@ class DemoDataSeeder extends Seeder
                 'ref_id' => null,
                 'due_date' => $due->toDateString(),
                 'amount' => $row['amount'],
-                'description' => 'Outstanding '.trim($row['toko']).' — '.$row['month'].($row['cek'] ? ' (cek '.$row['cek'].')' : ''),
+                'description' => 'Outstanding '.trim($row['toko']).' - '.$row['month'].($row['cek'] ? ' (cek '.$row['cek'].')' : ''),
                 'status' => $row['lunas'] ? 'lunas' : 'menunggu',
                 'paid_at' => $row['lunas'] ? $due->toDateString() : null,
             ]);
@@ -2645,7 +2623,7 @@ class DemoDataSeeder extends Seeder
 
     /**
      * Metadata scan Dokumen_Kapal (646 file / 20 folder pair materi klien).
-     * File TIDAK disalin — hanya record Document (unggahan, expiry dari nama file).
+     * File TIDAK disalin - hanya record Document (unggahan, expiry dari nama file).
      */
     private function seedDokumenKapal(): void
     {

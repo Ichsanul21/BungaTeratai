@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Developer Mode — akun internal (Alenkosa) yang bisa segalanya dan
+ * Developer Mode - akun internal (Alenkosa) yang bisa segalanya dan
  * aktivitasnya dipisah ke dev_activity_logs, bukan Jejak Audit klien.
  *
  * Matikan dengan DEV_MODE=false (default): panel & akun developer otomatis

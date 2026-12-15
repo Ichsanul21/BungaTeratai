@@ -27,7 +27,7 @@ return new class extends Migration
             $table->boolean('is_blacklist')->default(false)->after('npwp');
         });
 
-        // Register ON/OFF/Mutasi/kadet — satu pintu riwayat gerakan awak
+        // Register ON/OFF/Mutasi/kadet - satu pintu riwayat gerakan awak
         Schema::create('crew_movements', function (Blueprint $table) {
             $table->id();
             $table->foreignId('crew_id')->constrained('crews')->cascadeOnDelete();

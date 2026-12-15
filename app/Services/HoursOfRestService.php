@@ -3,7 +3,7 @@
 namespace App\Services;
 
 /**
- * Hours of Rest (Jam Istirahat Awak) — MLC 2006 / SOLAS XI/1.
+ * Hours of Rest (Jam Istirahat Awak) - MLC 2006 / SOLAS XI/1.
  * Aturan WLR yang dipakai inspeksi PSC:
  * - Istirahat minimum 10 jam dalam 24 jam (boleh dibagi 2 blok, satu blok >= 6 jam)
  * - Kerja maksimum 14 jam dalam 24 jam

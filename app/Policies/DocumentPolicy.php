@@ -63,7 +63,7 @@ class DocumentPolicy
         return ! $user->isReadOnly() && $user->hasAnyRole(['doc_controller', 'ship_ops']);
     }
 
-    /** Approve / minta revisi / tolak — Supervisor. */
+    /** Approve / minta revisi / tolak - Supervisor. */
     public function verify(User $user, Document $document): bool
     {
         $perm = $user->checkPermission('documents.verify');

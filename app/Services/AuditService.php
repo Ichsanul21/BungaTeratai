@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Auth;
 /**
  * Jejak audit operasional (milik klien).
  *
- * Aksi akun developer — termasuk saat developer memakai fitur "Masuk sebagai" —
+ * Aksi akun developer - termasuk saat developer memakai fitur "Masuk sebagai" -
  * dialihkan ke dev_activity_logs supaya Jejak Audit klien tetap bersih, tetapi
  * tetap dapat ditelusuri lewat panel Developer.
  */
@@ -56,7 +56,7 @@ class AuditService
             'assigned_to' => $assignedTo ?? ($after['assigned_to'] ?? ($after['person_in_charge'] ?? null)),
             'action' => $action,
             'entity_type' => $entityType,
-            'entity_id' => $entityId,
+            'entity_id' => $entityId ?? 0,
             'before' => $before,
             'after' => $after,
             'change_summary' => $summary,

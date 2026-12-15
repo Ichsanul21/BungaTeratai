@@ -61,7 +61,7 @@ export default function DataTable<T extends Record<string, any>>({
         className: col.className,
         render: col.render
             ? (_: any, record: T) => col.render!(record)
-            : (value: any) => value ?? '—',
+            : (value: any) => value ?? '-',
     }));
 
     return (

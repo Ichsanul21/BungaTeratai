@@ -120,7 +120,7 @@ export default function VoyageForm({
                             value={data.vessel_id}
                             required
                             options={[
-                                { value: '', label: '— pilih vessel —' },
+                                { value: '', label: 'Pilih vessel' },
                                 ...vesselOptions.map((v) => ({
                                     value: String(v.id),
                                     label: `${v.vessel_name} (${v.vessel_type === 'lainnya' && v.vessel_type_custom ? v.vessel_type_custom : v.vessel_type.replaceAll('_', ' ')})`,
@@ -155,7 +155,7 @@ export default function VoyageForm({
                             required
                             options={activityOptions.map(({ value, label }) => ({ value, label }))}
                             onChange={(activity) => setData('activity_type', activity)}
-                            placeholder="— pilih kegiatan —"
+                            placeholder="Pilih kegiatan"
                         />
                         <FormError message={errors.activity_type} />
                     </div>
@@ -170,7 +170,7 @@ export default function VoyageForm({
                                 <SearchableSelect
                                     value={String(data.tugboat_id)}
                                     options={[
-                                        { value: '', label: '— pilih tugboat —' },
+                                        { value: '', label: 'Pilih tugboat' },
                                         ...tugOptions.map((v) => ({ value: String(v.id), label: v.vessel_name })),
                                     ]}
                                     onChange={(v) => setData('tugboat_id', v)}
@@ -182,7 +182,7 @@ export default function VoyageForm({
                                 <SearchableSelect
                                     value={String(data.barge_id)}
                                     options={[
-                                        { value: '', label: '— pilih tongkang —' },
+                                        { value: '', label: 'Pilih tongkang' },
                                         ...bargeOptions.map((v) => ({ value: String(v.id), label: v.vessel_name })),
                                     ]}
                                     onChange={(v) => setData('barge_id', v)}
@@ -194,7 +194,7 @@ export default function VoyageForm({
                                 <SearchableSelect
                                     value={commoditySelection}
                                     options={[
-                                        { value: '', label: '— pilih muatan —' },
+                                        { value: '', label: 'Pilih muatan' },
                                         ...COMMODITIES,
                                     ]}
                                     onChange={(value) => {
@@ -270,7 +270,7 @@ export default function VoyageForm({
                             <SearchableSelect
                                 value={data.payment_terms}
                                 options={[
-                                    { value: '', label: '— pilih —' },
+                                    { value: '', label: 'Pilih' },
                                     { value: 'dp_50_50', label: '50% muat : 50% tiba POD' },
                                     { value: 'dp_100', label: '100% di muka' },
                                     { value: 'custom', label: 'Custom' },
@@ -395,7 +395,7 @@ export default function VoyageForm({
                         <SearchableSelect
                             value={String(data.customer_id)}
                             options={[
-                                { value: '', label: '— tanpa customer —' },
+                                { value: '', label: 'Tanpa customer' },
                                 ...customers.map((customer) => ({
                                     value: String(customer.id),
                                     label: customer.name,

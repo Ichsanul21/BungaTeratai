@@ -15,9 +15,9 @@ export function formatNumber(
 }
 
 export function formatDate(value: string | null | undefined): string {
-    if (!value) return '—';
+    if (!value) return '-';
     const d = new Date(value.replace(' ', 'T'));
-    if (isNaN(d.getTime())) return '—';
+    if (isNaN(d.getTime())) return '-';
     return new Intl.DateTimeFormat('id-ID', {
         day: '2-digit',
         month: 'short',
@@ -26,9 +26,9 @@ export function formatDate(value: string | null | undefined): string {
 }
 
 export function formatDateTime(value: string | null | undefined): string {
-    if (!value) return '—';
+    if (!value) return '-';
     const d = new Date(value.replace(' ', 'T'));
-    if (isNaN(d.getTime())) return '—';
+    if (isNaN(d.getTime())) return '-';
     return new Intl.DateTimeFormat('id-ID', {
         day: '2-digit',
         month: 'short',
@@ -223,9 +223,9 @@ export function parsePriceInput(value: string | number | null | undefined): stri
  * Dipakai untuk label "Received" pada popup AIS.
  */
 export function relativeTimeId(value: string | null | undefined, now: number = Date.now()): string {
-    if (!value) return '—';
+    if (!value) return '-';
     const time = new Date(String(value).replace(' ', 'T')).getTime();
-    if (Number.isNaN(time)) return '—';
+    if (Number.isNaN(time)) return '-';
 
     const diffMs = Math.max(0, now - time);
     const minutes = Math.floor(diffMs / 60_000);
