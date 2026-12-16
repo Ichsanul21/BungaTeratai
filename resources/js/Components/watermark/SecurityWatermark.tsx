@@ -31,6 +31,13 @@ function timestampLabel(ms: number): string {
  *
  * Muncul di semua halaman. Baris kedua memuat identitas pengunjung
  * (IP, perangkat, waktu, pengguna) supaya screenshot dapat dilacak.
+ *
+ * [STATUS: NONAKTIF SEMENTARA]
+ * Komponen ini sedang dinonaktifkan dengan cara mengomentari import dan pemakaiannya di:
+ * - resources/js/Layouts/AuthenticatedLayout.tsx
+ * - resources/js/Layouts/GuestLayout.tsx
+ * - resources/js/Pages/Auth/Login.tsx
+ * Untuk menyalakan watermark lagi: hapus komentar pada baris bertanda [WATERMARK NONAKTIF] di 3 file tersebut.
  */
 export default function SecurityWatermark() {
     const { watermark, auth } = usePage<PageProps>().props;

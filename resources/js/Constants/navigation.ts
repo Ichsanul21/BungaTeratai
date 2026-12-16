@@ -3,6 +3,7 @@ import {
     BookOpen,
     Boxes,
     CalendarCheck,
+    ChartNoAxesCombined,
     ClipboardCheck,
     Cog,
     FileStack,
@@ -69,6 +70,7 @@ export const NAV_ITEMS: NavItem[] = [
         icon: CalendarCheck,
         roles: ['super_admin', 'ship_ops', 'management', 'finance'],
     },
+    { href: '/analytics', label: 'Analytics', icon: ChartNoAxesCombined, roles: [] },
     { href: '/laporan', label: 'Laporan', icon: ScrollText, roles: [] },
     {
         href: '/audit',
@@ -132,7 +134,7 @@ export const NAV_GROUP_DEFS: Array<{ key: string; label: string; hrefs: string[]
     { key: 'operasional', label: 'Operasional', hrefs: ['/operasional', '/inventory'] },
     { key: 'keuangan', label: 'Keuangan', hrefs: ['/keuangan', '/payroll'] },
     { key: 'sdm', label: 'SDM', hrefs: ['/sdm', '/absensi'] },
-    { key: 'laporan', label: 'Laporan & Audit', hrefs: ['/laporan', '/audit'] },
+    { key: 'analitik', label: 'Analitik & Laporan', hrefs: ['/analytics', '/laporan', '/audit'] },
     { key: 'sistem', label: 'Sistem', hrefs: ['/pengaturan', '/developer'] },
 ];
 

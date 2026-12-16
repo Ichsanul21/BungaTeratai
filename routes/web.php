@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\ApprovalsController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuditTrailController;
@@ -251,6 +252,12 @@ Route::middleware(['auth'])->group(function () {
     Route::put('/sdm/hor/{log}', [HrController::class, 'updateHor'])->name('hr.hor.update');
     Route::delete('/sdm/hor/{log}', [HrController::class, 'deleteHor'])->name('hr.hor.delete');
     Route::get('/sdm/hor/cetak/{crew}', [HrController::class, 'printHorRegister'])->name('hr.hor.print');
+
+    // Analytics lintas modul + export format dokumen tersendiri
+    Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
+    Route::get('/analytics/export/pdf/{label?}', [AnalyticsController::class, 'exportPdf'])->name('analytics.export.pdf');
+    Route::get('/analytics/export/batch', [AnalyticsController::class, 'exportBatch'])->name('analytics.export.batch');
+    Route::get('/analytics/export/xlsx', [AnalyticsController::class, 'exportXlsx'])->name('analytics.export.xlsx');
 
     Route::get('/laporan', [ReportsController::class, 'index'])
         ->name('reports.index');

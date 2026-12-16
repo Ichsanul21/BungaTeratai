@@ -69,7 +69,7 @@ export default function Register() {
                         value={data.password}
                         autoComplete="new-password"
                         onChange={(e) => setData('password', e.target.value)}
-                        placeholder="••••••••"
+                        placeholder="........"
                         size="large"
                     />
                 </Form.Item>
@@ -85,7 +85,7 @@ export default function Register() {
                         value={data.password_confirmation}
                         autoComplete="new-password"
                         onChange={(e) => setData('password_confirmation', e.target.value)}
-                        placeholder="••••••••"
+                        placeholder="........"
                         size="large"
                     />
                 </Form.Item>

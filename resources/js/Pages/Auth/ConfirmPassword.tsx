@@ -37,7 +37,7 @@ export default function ConfirmPassword() {
                         autoComplete="current-password"
                         autoFocus
                         onChange={(e) => setData('password', e.target.value)}
-                        placeholder="••••••••"
+                        placeholder="........"
                         size="large"
                     />
                 </Form.Item>

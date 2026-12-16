@@ -28,6 +28,7 @@ import {
     Minimize2,
     Navigation,
     Plus,
+    Search,
     Ship,
     ShipWheel,
     Users,
@@ -571,7 +572,7 @@ export default function OperationsIndex({
     const [aisRefreshInterval, setAisRefreshInterval] = useState(60);
     const [mapBounds, setMapBounds] = useState<any>(null);
     const [vesselFilter, setVesselFilter] = useState<'all' | 'fleet' | 'ais'>('all');
-    const [vesselPage, setVesselPage] = useState(1);
+    const [vesselSearch, setVesselSearch] = useState('');
     const [baseLayer, setBaseLayer] = useState<'satellite' | 'street'>('satellite');
     const [showSeamarks, setShowSeamarks] = useState(false);
     const [mapFullscreen, setMapFullscreen] = useState(false);
@@ -627,22 +628,51 @@ export default function OperationsIndex({
         [displayVessels, selectedVesselId],
     );
     
-    // Filter vessels based on selected filter
-    const filteredVessels = useMemo(() => {
-        if (vesselFilter === 'all') return displayVessels;
-        if (vesselFilter === 'fleet') return displayVessels.filter(v => v.source === 'fleet');
-        if (vesselFilter === 'ais') return displayVessels.filter(v => v.source === 'ais_external');
-        return displayVessels;
-    }, [displayVessels, vesselFilter]);
-    
-    const VESSEL_PAGE_SIZE = 12;
-    const totalVesselPages = Math.max(1, Math.ceil(filteredVessels.length / VESSEL_PAGE_SIZE));
-    const safeVesselPage = Math.min(vesselPage, totalVesselPages);
-    const pagedVessels = filteredVessels.slice((safeVesselPage - 1) * VESSEL_PAGE_SIZE, safeVesselPage * VESSEL_PAGE_SIZE);
+    // Live search pada daftar kapal & status perjalanan
+    const searchMatchedVessels = useMemo(() => {
+        const query = vesselSearch.trim().toLowerCase();
+        if (!query) return displayVessels;
 
-    useEffect(() => {
-        setVesselPage(1);
-    }, [vesselFilter, displayVessels.length]);
+        return displayVessels.filter((v) => {
+            const fields = [
+                v.vessel_name,
+                v.vessel_type,
+                v.vessel_type_custom,
+                v.operational_status,
+                v.voyage?.voyage_code,
+                v.voyage?.origin,
+                v.voyage?.destination,
+                v.voyage?.voyage_status
+                    ? (VOYAGE_STATUS_LABELS[v.voyage.voyage_status] ?? v.voyage.voyage_status)
+                    : '',
+                v.ais_data?.destination,
+                v.ais_data?.vessel_type,
+                v.ais_data?.nav_status,
+                v.source === 'fleet' ? 'armada fleet' : 'ais external',
+            ];
+            return fields
+                .filter(Boolean)
+                .join(' ')
+                .toLowerCase()
+                .includes(query);
+        });
+    }, [displayVessels, vesselSearch]);
+
+    // Filter vessels based on selected filter + live search
+    const filteredVessels = useMemo(() => {
+        if (vesselFilter === 'all') return searchMatchedVessels;
+        if (vesselFilter === 'fleet') return searchMatchedVessels.filter(v => v.source === 'fleet');
+        if (vesselFilter === 'ais') return searchMatchedVessels.filter(v => v.source === 'ais_external');
+        return searchMatchedVessels;
+    }, [searchMatchedVessels, vesselFilter]);
+
+    const VESSEL_VISIBLE_COUNT = 7;
+    const VESSEL_ROW_HEIGHT = 92;
+    const vesselTabCounts = useMemo(() => ({
+        all: searchMatchedVessels.length,
+        fleet: searchMatchedVessels.filter((v) => v.source === 'fleet').length,
+        ais: searchMatchedVessels.filter((v) => v.source === 'ais_external').length,
+    }), [searchMatchedVessels]);
 
     // Auto-refresh AIS data
     useEffect(() => {
@@ -889,7 +919,7 @@ export default function OperationsIndex({
                     <Card 
                         title="Peta Posisi Kapal" 
                         description="Posisi manual armada dan kapal AIS eksternal. Data AIS adalah simulasi untuk prototype."
-                        className="overflow-hidden xl:col-span-8"
+                        className="overflow-hidden xl:col-span-7"
                         actions={
                             <div className="flex items-center gap-3">
                                 <Switch
@@ -1071,13 +1101,13 @@ export default function OperationsIndex({
                         )}
                     </Card>
                     
-                    <Card title="Kapal & Status Perjalanan" className="xl:col-span-4">
+                    <Card title="Kapal & Status Perjalanan" className="xl:col-span-5">
                         {/* Filter Tabs */}
                         <div className="-mt-1 mb-0 flex gap-2 border-b border-[#E3E8F0]">
                             {[
-                                { key: 'all', label: 'Semua', count: displayVessels.length },
-                                { key: 'fleet', label: 'Armada', count: displayVessels.filter(v => v.source === 'fleet').length },
-                                { key: 'ais', label: 'AIS External', count: displayVessels.filter(v => v.source === 'ais_external').length },
+                                { key: 'all', label: 'Semua', count: vesselTabCounts.all },
+                                { key: 'fleet', label: 'Armada', count: vesselTabCounts.fleet },
+                                { key: 'ais', label: 'AIS External', count: vesselTabCounts.ais },
                             ].map(tab => (
                                 <button
                                     key={tab.key}
@@ -1092,39 +1122,64 @@ export default function OperationsIndex({
                                 </button>
                             ))}
                         </div>
-                        
-                        {/* Vessel List */}
+
+                        {/* Live Search */}
+                        <div className="mb-2 mt-3">
+                            <Input
+                                allowClear
+                                size="large"
+                                value={vesselSearch}
+                                onChange={(e) => setVesselSearch(e.target.value)}
+                                prefix={<Search size={16} className="text-[#5B6474]" />}
+                                placeholder="Cari kapal, jenis, kode voyage, rute, atau status..."
+                                aria-label="Cari kapal dan status perjalanan"
+                                className="!rounded-xl"
+                            />
+                        </div>
+
+                        {/* Vessel List: scrollable, 7 data awal terlihat */}
                         {(displayVessels ?? []).length === 0 ? (
                             <EmptyState icon={Ship} title="Belum ada kapal terdaftar" />
+                        ) : filteredVessels.length === 0 ? (
+                            <EmptyState icon={Search} title="Tidak ada kapal yang cocok dengan pencarian" />
                         ) : (
-                            <div className="divide-y divide-[#E3E8F0]">
-                                {pagedVessels.map((v) => {
+                            <div
+                                className="divide-y divide-[#E3E8F0] overflow-y-auto pr-1 [scrollbar-width:thin]"
+                                style={{ maxHeight: VESSEL_VISIBLE_COUNT * VESSEL_ROW_HEIGHT }}
+                            >
+                                {filteredVessels.map((v) => {
                                     const hasPos =
                                         v.last_lat !== null && v.last_lat !== undefined &&
                                         v.last_lng !== null && v.last_lng !== undefined;
+                                    const statusClass = v.operational_status === 'aktif'
+                                        ? 'bg-[#15803D]/10 text-[#15803D]'
+                                        : v.operational_status === 'dalam_perbaikan'
+                                            ? 'bg-[#B45309]/10 text-[#B45309]'
+                                            : 'bg-[#5B6474]/10 text-[#5B6474]';
                                     return (
                                         <div
                                             key={v.id}
-                                            className="flex w-full flex-wrap items-center gap-3 py-3 transition-colors hover:bg-[#F5F7FA]/60"
+                                            style={{ height: VESSEL_ROW_HEIGHT }}
+                                            className="flex items-center gap-3 px-1.5 transition-colors hover:bg-[#F5F7FA]/60"
                                         >
-                                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E3E8F0] bg-[#F5F7FA]">
-                                                <VesselTypeIcon vessel={v} size={17} />
+                                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E3E8F0] bg-[#F5F7FA]">
+                                                <VesselTypeIcon vessel={v} size={18} />
                                             </span>
                                             <div className="min-w-0 flex-1">
-                                                <div className="flex flex-wrap items-center gap-2">
-                                                    <span className="block truncate text-sm font-semibold text-[#111827]">
+                                                <div className="flex min-w-0 items-center gap-2">
+                                                    <span className="truncate text-[15px] font-semibold text-[#111827]">
                                                         {v.vessel_name}
                                                     </span>
                                                     {v.source === 'ais_external' && (
-                                                        <Badge tone="info" className="text-[9px]">AIS External</Badge>
+                                                        <Badge tone="info" className="shrink-0 !text-[10px]">AIS External</Badge>
                                                     )}
                                                     {v.ais_data && v.source === 'fleet' && (
-                                                        <Badge tone={v.ais_data.estimated ? 'neutral' : 'success'} className="text-[9px]">
+                                                        <Badge tone={v.ais_data.estimated ? 'neutral' : 'success'} className="shrink-0 !text-[10px]">
                                                             {v.ais_data.estimated ? 'AIS Estimasi' : 'AIS Sync'}
                                                         </Badge>
                                                     )}
                                                 </div>
-                                                <div className="truncate text-xs text-[#5B6474]">
+                                                <div className="mt-1 truncate text-xs text-[#5B6474]">
                                                     {v.source === 'ais_external'
                                                         ? String(v.vessel_type).replaceAll('_', ' ')
                                                         : (v.vessel_type === 'lainnya' && v.vessel_type_custom
@@ -1132,31 +1187,36 @@ export default function OperationsIndex({
                                                             : String(v.vessel_type).replaceAll('_', ' '))}
                                                     {v.ais_data ? (
                                                         <>
-                                                            {' · '}{v.ais_data.speed} kn · {v.ais_data.course}°
-                                                            {v.ais_data.destination && ` · ${v.ais_data.destination}`}
+                                                            {' · '}{Number(v.ais_data.speed ?? 0).toFixed(1)} kn · {Math.round(Number(v.ais_data.course ?? 0))}°
+                                                            {v.ais_data.destination ? ` · ${v.ais_data.destination}` : ''}
                                                         </>
                                                     ) : v.voyage ? (
-                                                        ` · ${v.voyage.voyage_code} · ${v.voyage.origin} → ${v.voyage.destination}`
+                                                        ` · ${v.voyage.voyage_code} · ${v.voyage.origin} - ${v.voyage.destination}`
                                                     ) : (
                                                         ' · Tidak ada perjalanan aktif'
                                                     )}
                                                 </div>
+                                                <div className="mt-1.5 flex min-w-0 items-center gap-2.5 text-[11px] text-[#5B6474]">
+                                                    {v.source === 'fleet' && (
+                                                        <span className={`shrink-0 rounded-full px-2 py-0.5 font-medium capitalize ${statusClass}`}>
+                                                            {String(v.operational_status ?? '-').replaceAll('_', ' ')}
+                                                        </span>
+                                                    )}
+                                                    {v.voyage?.voyage_status && (
+                                                        <span className="shrink-0 font-medium text-[#00205B]">
+                                                            {VOYAGE_STATUS_LABELS[v.voyage.voyage_status] ?? v.voyage.voyage_status}
+                                                        </span>
+                                                    )}
+                                                    <span className="truncate font-mono tabular-nums">
+                                                        {hasPos
+                                                            ? `${Number(v.last_lat).toFixed(4)}, ${Number(v.last_lng).toFixed(4)}`
+                                                            : 'Posisi belum tercatat'}
+                                                    </span>
+                                                </div>
                                             </div>
-                                            <div className="flex flex-col items-end gap-1.5">
-                                                {v.source === 'fleet' && (
-                                                    <Badge tone={v.operational_status === 'aktif' ? 'success' : v.operational_status === 'dalam_perbaikan' ? 'warning' : 'neutral'} className="text-[9px]">
-                                                        {v.operational_status.replaceAll('_', ' ')}
-                                                    </Badge>
-                                                )}
-                                                <span className="text-[11px] tabular-nums text-[#5B6474]">
-                                                    {hasPos
-                                                        ? `${Number(v.last_lat).toFixed(4)}, ${Number(v.last_lng).toFixed(4)}`
-                                                        : 'Posisi belum tercatat'}
-                                                </span>
-                                            </div>
-                                            <div className="flex w-full shrink-0 gap-2 pt-1 sm:w-auto sm:pt-0">
+                                            <div className="flex shrink-0 flex-col items-stretch gap-1.5">
                                                 <Button
-                                                    size="small"
+                                                    className="!h-8 !px-3 !text-xs"
                                                     disabled={!hasPos}
                                                     onClick={() => {
                                                         if (!hasPos) return;
@@ -1167,7 +1227,11 @@ export default function OperationsIndex({
                                                     Lihat di peta
                                                 </Button>
                                                 {v.source === 'fleet' && (
-                                                    <Button size="small" type="primary" onClick={() => selectVessel(v)}>
+                                                    <Button
+                                                        type="primary"
+                                                        className="!h-8 !px-3 !text-xs"
+                                                        onClick={() => selectVessel(v)}
+                                                    >
                                                         Detail Kapal
                                                     </Button>
                                                 )}
@@ -1178,28 +1242,6 @@ export default function OperationsIndex({
                             </div>
                         )}
 
-                        {filteredVessels.length > 0 && (
-                            <div className="mt-3 flex flex-col gap-2 border-t border-[#E3E8F0] pt-3 sm:flex-row sm:items-center sm:justify-between">
-                                <p className="text-xs text-[#5B6474]">
-                                    Menampilkan{' '}
-                                    <span className="font-mono font-semibold text-[#111827]">
-                                        {((safeVesselPage - 1) * VESSEL_PAGE_SIZE) + 1}-{Math.min(safeVesselPage * VESSEL_PAGE_SIZE, filteredVessels.length)}
-                                    </span>{' '}
-                                    dari <span className="font-mono font-semibold text-[#111827]">{filteredVessels.length}</span> kapal
-                                </p>
-                                <div className="flex items-center gap-2">
-                                    <Button size="small" disabled={safeVesselPage <= 1} onClick={() => setVesselPage((p) => Math.max(1, p - 1))}>
-                                        Sebelumnya
-                                    </Button>
-                                    <span className="font-mono text-xs text-[#5B6474]">
-                                        {safeVesselPage} / {totalVesselPages}
-                                    </span>
-                                    <Button size="small" disabled={safeVesselPage >= totalVesselPages} onClick={() => setVesselPage((p) => Math.min(totalVesselPages, p + 1))}>
-                                        Berikutnya
-                                    </Button>
-                                </div>
-                            </div>
-                        )}
                     </Card>
                     </div>
 

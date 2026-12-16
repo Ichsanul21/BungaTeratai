@@ -1,5 +1,7 @@
 ﻿import { DEMO_ACCOUNTS } from '@/Constants/navigation';
-import SecurityWatermark from '@/Components/watermark/SecurityWatermark';
+// [WATERMARK NONAKTIF] Aktifkan kembali watermark dengan menghapus komentar pada import ini
+// dan pada pemakaian <SecurityWatermark /> di bagian bawah file ini.
+// import SecurityWatermark from '@/Components/watermark/SecurityWatermark';
 import { Head, Link, useForm } from '@inertiajs/react';
 import {
     FormEventHandler,
@@ -307,7 +309,7 @@ export default function Login({
                                     onChange={(e) =>
                                         setData('password', e.target.value)
                                     }
-                                    placeholder="ΓÇóΓÇóΓÇóΓÇóΓÇóΓÇóΓÇóΓÇó"
+                                    placeholder="........"
                                     className="mt-1.5 block h-11 w-full rounded-lg border border-muted/60 bg-white px-3.5 text-sm text-ink placeholder:text-muted/80 transition hover:border-ink/50 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/15"
                                 />
                                 {errors.password && (
@@ -451,7 +453,8 @@ export default function Login({
                 </section>
             </div>
 
-            <SecurityWatermark />
+            {/* [WATERMARK NONAKTIF] Hapus komentar pada baris di bawah untuk menampilkan watermark lagi */}
+            {/* <SecurityWatermark /> */}
         </div>
     );
 }

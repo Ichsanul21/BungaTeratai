@@ -1,7 +1,9 @@
 import OfflineBanner from '@/Components/sync/OfflineBanner';
 import SyncDrawer from '@/Components/sync/SyncDrawer';
 import ImpersonationBanner from '@/Components/dev/ImpersonationBanner';
-import SecurityWatermark from '@/Components/watermark/SecurityWatermark';
+// [WATERMARK NONAKTIF] Aktifkan kembali watermark dengan menghapus komentar pada import ini
+// dan pada pemakaian <SecurityWatermark /> di bagian bawah file ini.
+// import SecurityWatermark from '@/Components/watermark/SecurityWatermark';
 import Sidebar from '@/Components/layout/Sidebar';
 import Topbar from '@/Components/layout/Topbar';
 import { type PageProps } from '@/types';
@@ -167,7 +169,8 @@ export default function AuthenticatedLayout({
 
             <SyncDrawer />
 
-            <SecurityWatermark />
+            {/* [WATERMARK NONAKTIF] Hapus komentar pada baris di bawah untuk menampilkan watermark lagi */}
+            {/* <SecurityWatermark /> */}
         </div>
     );
 }
